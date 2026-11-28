@@ -317,8 +317,8 @@ footer a{color:var(--accent2);text-decoration:none}
   </a>
   <div class="nav-links">
     <a href="../" class="nav-link"><i class="fas fa-arrow-left"></i> Portfolio</a>
-    <a href="../ai.html" class="nav-link" style="color:#00f0ff;font-weight:700;"><i class="fas fa-wand-magic-sparkles"></i> AI Studio</a>
-    <button class="admin-btn" onclick="openAdmin()"><i class="fas fa-lock"></i> Admin</button>
+    <a href="../ar-vr.html" class="nav-link" style="color:#00f0ff;font-weight:700;"><i class="fas fa-vr-cardboard"></i> AR/VR Studio</a>
+    <button class="admin-btn" onclick="openAdmin()" style="background:var(--gold);color:#000;"><i class="fas fa-plus-circle"></i> Add Asset / Admin</button>
   </div>
 </nav>
 
@@ -992,12 +992,12 @@ function addonCardHTML(a, idx) {
       </div>
       <div class="card-actions">
         <button class="btn-buy" onclick="openPaymentModal('${a.id}', 'addon')">
-          <i class="fas fa-shopping-cart"></i> Buy ($${usd} / Rs.${Number(pkr).toLocaleString()})
+          <i class="fas fa-download"></i> Free Download
         </button>
         <button class="btn-inspect-3d" style="background:rgba(245,158,11,0.12);border-color:var(--gold);color:var(--gold);padding:.75rem .85rem" onclick="playAddonOnTheater('${a.id}')" title="Watch Demo on Big Screen">
           <i class="fas fa-play"></i> Demo
         </button>
-        <button class="btn-detail" onclick="quickInfo('${a.id}', 'addon')" title="Info"><i class="fas fa-info-circle"></i></button>
+        <button class="btn-detail" onclick="deleteStoreItemDirect('${a.id}', 'addon')" title="Delete Item" style="border-color:rgba(239,68,68,0.5);color:#ef4444;"><i class="fas fa-trash-alt"></i></button>
       </div>
     </div>
   </div>`;
@@ -1045,13 +1045,34 @@ function modelCardHTML(m, idx) {
       </div>
       <div class="card-actions">
         <button class="btn-buy" style="background:linear-gradient(135deg,#0284c7,#00f0ff);color:#000" onclick="openPaymentModal('${m.id}', 'model')">
-          <i class="fas fa-shopping-cart"></i> Buy Model ($${usd} / Rs.${Number(pkr).toLocaleString()})
+          <i class="fas fa-download"></i> Free Download
         </button>
         <button class="btn-detail" onclick="openViewer('${m.id}')" title="Inspect 3D"><i class="fas fa-vr-cardboard"></i></button>
+        <button class="btn-detail" onclick="deleteStoreItemDirect('${m.id}', 'model')" title="Delete Item" style="border-color:rgba(239,68,68,0.5);color:#ef4444;"><i class="fas fa-trash-alt"></i></button>
       </div>
     </div>
   </div>`;
 }
+
+function deleteStoreItemDirect(id, type) {
+  const list = type === 'addon' ? storeData.addons : storeData.models;
+  const item = (list || []).find(x => x.id === id);
+  const name = item?.title || 'this item';
+  if (!confirm(`Are you sure you want to delete "${name}" from Free Shop?`)) return;
+
+  if (type === 'addon') {
+    storeData.addons = storeData.addons.filter(x => x.id !== id);
+  } else {
+    storeData.models = storeData.models.filter(x => x.id !== id);
+  }
+  saveStoreData();
+  renderStoreGrid();
+  renderAdminAddonsList();
+  renderAdminModelsList();
+  updateHeroStats();
+  showToast(`🗑️ "${name}" deleted from Free Shop.`);
+}
+window.deleteStoreItemDirect = deleteStoreItemDirect;
 
 function quickInfo(id, type) {
   const list = type === 'addon' ? storeData.addons : storeData.models;

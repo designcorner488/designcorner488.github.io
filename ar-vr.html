@@ -1166,37 +1166,7 @@
         link: 'https://designcorner488.github.io/#interactive-3d',
         video: 'media/bim_animation_1.mp4',
         duration: '0:45',
-        locked: true
-      },
-      {
-        id: 'exp_2',
-        title: 'Luxury Wooden Interior Spatial Tour',
-        category: 'Apple Vision Pro',
-        desc: 'Ultra high-definition spatial computing interior render with natural oak reflections, physical light bounces, and real-time furniture swapping.',
-        link: 'https://designcorner488.github.io/#work',
-        video: 'media/interior_wooden_design_.mp4',
-        duration: '1:12',
-        locked: true
-      },
-      {
-        id: 'exp_3',
-        title: 'Cinematic Parametric Villa XR Showcase',
-        category: 'WebXR Tour',
-        desc: 'Browser-native WebXR exterior villa exploration with full 6DOF movement, aerial drone orbit, and real-time sun angle control.',
-        link: 'https://designcorner488.github.io/',
-        video: 'media/portfolio_1_.mp4',
-        duration: '0:58',
-        locked: true
-      },
-      {
-        id: 'exp_4',
-        title: 'Kinetic Facade & Smart Pavilion AR',
-        category: 'Mobile AR',
-        desc: 'Mobile AR digital twin featuring parametric sun-responsive louvers. Place the 1:1 scale model directly onto any tabletop or site floor.',
-        link: 'https://designcorner488.github.io/#interactive-3d',
-        video: 'media/aniii.mp4',
-        duration: '0:35',
-        locked: true
+        locked: false
       }
     ];
 
@@ -1208,7 +1178,7 @@
     // INITIALIZATION
     function initStudio() {
       try {
-        const saved = localStorage.getItem('designcorner_arvr_experiences_v1');
+        const saved = localStorage.getItem('designcorner_arvr_experiences_v2');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length) {
@@ -1230,7 +1200,7 @@
 
     function saveState() {
       try {
-        localStorage.setItem('designcorner_arvr_experiences_v1', JSON.stringify(experiencesList));
+        localStorage.setItem('designcorner_arvr_experiences_v2', JSON.stringify(experiencesList));
       } catch (e) {}
     }
 
@@ -1289,7 +1259,7 @@
               <a href="${item.link}" target="_blank" class="btn-card-launch">
                 <i class="fas fa-rocket"></i> Launch AR/VR
               </a>
-              ${!item.locked ? `<button type="button" class="btn-card-delete" onclick="deleteExperience('${item.id}')" title="Delete Experience"><i class="fas fa-trash-alt"></i></button>` : ''}
+              <button type="button" class="btn-card-delete" onclick="deleteExperience('${item.id}')" title="Delete Experience"><i class="fas fa-trash-alt"></i></button>
             </div>
           </div>
         `;
@@ -1427,7 +1397,7 @@
 
     function deleteExperience(id) {
       const item = experiencesList.find(e => e.id === id);
-      if (!item || item.locked) return;
+      if (!item) return;
       if (!confirm(`Are you sure you want to remove "${item.title}"?`)) return;
 
       experiencesList = experiencesList.filter(e => e.id !== id);
