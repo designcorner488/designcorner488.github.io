@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AR/VR Studio — Immersive Spatial Computing & Virtual Architecture — Design Corner</title>
+  <meta name="description" content="Explore cutting-edge AR/VR architectural walkthroughs, spatial computing experiences, and digital twins for Meta Quest, Apple Vision Pro, and WebXR."/>
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <style>
+    :root {
+      --bg: #03040a;
+      --bg-card: rgba(8, 12, 28, 0.75);
+      --bg-glass: rgba(12, 17, 38, 0.6);
+      --accent-cyan: #00f0ff;
+      --accent-purple: #7c3aed;
+      --accent-magenta: #f43f5e;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --border-glow: rgba(0, 240, 255, 0.28);
+      --border-purple: rgba(124, 58, 237, 0.35);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-heading: 'Space Grotesk', sans-serif;
+      --font-body: 'Poppins', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.22) 0%, transparent 60%),
+        radial-gradient(circle at 15% 45%, rgba(0, 240, 255, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 85% 75%, rgba(244, 63, 94, 0.1) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    /* CYBER MATRIX GRID FLOOR BACKGROUND */
+    .grid-bg-overlay {
+      position: fixed;
+      inset: 0;
+      background-size: 50px 50px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* SCANLINE ANIMATION OVERLAY */
+    .scanline-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.65;
+    }
+
+    /* TOP NAVBAR */
+    .arvr-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(3, 4, 10, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-glow);
+      padding: 0.85rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      text-decoration: none;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--text-main);
+      letter-spacing: 0.02em;
+    }
+    .brand-logo .bracket { color: var(--accent-cyan); }
+    .nav-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 50px;
+      padding: 0.28rem 0.8rem;
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+      font-weight: 700;
+      font-family: var(--font-code);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
+    }
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+      animation: pulseAnim 1.6s infinite ease-in-out;
+    }
+    @keyframes pulseAnim {
+      0%, 100% { transform: scale(0.9); opacity: 0.7; }
+      50% { transform: scale(1.3); opacity: 1; box-shadow: 0 0 14px var(--accent-cyan); }
+    }
+
+    .nav-links-wrap {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+    }
+    .nav-link-item {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .nav-link-item:hover { color: var(--accent-cyan); text-shadow: 0 0 8px rgba(0, 240, 255, 0.5); }
+    .nav-link-item.active { color: var(--accent-cyan); font-weight: 700; }
+
+    .btn-add-experience {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      color: #03040a;
+      border: none;
+      border-radius: 50px;
+      padding: 0.55rem 1.35rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-family: var(--font-heading);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      transition: all 0.25s ease;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+      text-decoration: none;
+    }
+    .btn-add-experience:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.75), 0 0 45px rgba(124, 58, 237, 0.5);
+      color: #fff;
+    }
+
+    /* MAIN CONTAINER */
+    .studio-container {
+      position: relative;
+      z-index: 10;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem 5rem;
+    }
+
+    /* HERO HUD BANNER */
+    .studio-hero {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      position: relative;
+    }
+    .hero-hud-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(124, 58, 237, 0.16);
+      border: 1px solid rgba(124, 58, 237, 0.5);
+      border-radius: 50px;
+      padding: 0.35rem 1.2rem;
+      font-size: 0.78rem;
+      color: #c084fc;
+      font-weight: 700;
+      font-family: var(--font-code);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+      box-shadow: 0 0 20px rgba(124, 58, 237, 0.3);
+    }
+    .studio-hero h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(2.5rem, 6vw, 4.2rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.8rem;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent-cyan) 75%, var(--accent-purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .studio-hero p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 740px;
+      margin: 0 auto 1.5rem;
+      line-height: 1.7;
+    }
+
+    /* STUDIO TELEMETRY STATS */
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+      padding: 0.8rem 1.5rem;
+      background: rgba(12, 17, 38, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 50px;
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .telemetry-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      font-family: var(--font-code);
+      color: var(--text-muted);
+    }
+    .telemetry-item strong {
+      color: var(--text-main);
+      font-size: 0.85rem;
+    }
+    .telemetry-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 6px var(--accent-emerald);
+    }
+
+    /* ============================================================ */
+    /* BIG SCREEN HOLODECK CINEMA STAGE                             */
+    /* ============================================================ */
+    .holodeck-stage-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(14, 20, 48, 0.85) 0%, rgba(6, 8, 20, 0.95) 100%);
+      border: 1.5px solid var(--border-glow);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 50px rgba(0, 240, 255, 0.2);
+      margin-bottom: 3.5rem;
+      transition: border-color 0.4s ease, box-shadow 0.4s ease;
+    }
+    .holodeck-stage-card:hover {
+      border-color: rgba(0, 240, 255, 0.6);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 65px rgba(0, 240, 255, 0.35);
+    }
+
+    .holodeck-header {
+      padding: 1.1rem 1.8rem;
+      background: rgba(8, 12, 28, 0.9);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .holodeck-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .holo-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(124, 58, 237, 0.3));
+      border: 1px solid var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 1.1rem;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+    }
+    .holo-screen-label {
+      font-family: var(--font-heading);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .holo-active-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--accent-emerald);
+      color: #6ee7b7;
+      padding: 0.2rem 0.65rem;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-family: var(--font-code);
+      font-weight: 700;
+    }
+
+    .holodeck-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .btn-holo-tool {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-family: var(--font-code);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+    }
+    .btn-holo-tool:hover {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+    }
+    .btn-holo-launch {
+      background: linear-gradient(135deg, var(--accent-cyan), #0284c7);
+      color: #03040a;
+      border: none;
+      font-weight: 700;
+      border-radius: 8px;
+      padding: 0.5rem 1.1rem;
+      font-size: 0.82rem;
+      font-family: var(--font-heading);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.5);
+    }
+    .btn-holo-launch:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.85);
+      color: #fff;
+    }
+
+    /* THEATER VIEWPORT */
+    .holodeck-viewport {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: #020307;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #activeVideoPlayer {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* HUD OVERLAYS OVER VIDEO */
+    .hud-reticle-tl {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 32px;
+      height: 32px;
+      border-top: 2px solid var(--accent-cyan);
+      border-left: 2px solid var(--accent-cyan);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-reticle-br {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      width: 32px;
+      height: 32px;
+      border-bottom: 2px solid var(--accent-cyan);
+      border-right: 2px solid var(--accent-cyan);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-watermark-title {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      background: rgba(3, 4, 10, 0.82);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(10px);
+      padding: 0.4rem 1rem;
+      border-radius: 8px;
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+      color: var(--accent-cyan);
+      z-index: 10;
+      letter-spacing: 0.05em;
+    }
+    .hud-timecode {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      background: rgba(3, 4, 10, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      padding: 0.35rem 0.8rem;
+      border-radius: 8px;
+      font-family: var(--font-code);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* STAGE BOTTOM DETAILS STRIP */
+    .holodeck-bottom-bar {
+      padding: 1.2rem 1.8rem;
+      background: rgba(8, 12, 28, 0.95);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .holodeck-desc-box {
+      max-width: 800px;
+    }
+    .active-project-name {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.25rem;
+    }
+    .active-project-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .active-project-meta {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .meta-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 0.3rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-family: var(--font-code);
+      color: var(--text-muted);
+    }
+    .meta-chip.active-link {
+      color: var(--accent-cyan);
+      border-color: rgba(0, 240, 255, 0.4);
+      background: rgba(0, 240, 255, 0.08);
+    }
+
+    /* ============================================================ */
+    /* EXPERIENCE CATALOG & FILTER BAR                             */
+    /* ============================================================ */
+    .catalog-section {
+      margin-top: 1rem;
+    }
+    .catalog-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      margin-bottom: 1.8rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .catalog-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .catalog-title {
+      font-family: var(--font-heading);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .catalog-count-badge {
+      background: rgba(124, 58, 237, 0.2);
+      border: 1px solid var(--accent-purple);
+      color: #c084fc;
+      padding: 0.2rem 0.7rem;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-family: var(--font-code);
+      font-weight: 700;
+    }
+
+    /* CATEGORY PILL FILTER */
+    .category-filters {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .cat-filter-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      padding: 0.45rem 1rem;
+      border-radius: 50px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .cat-filter-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--text-main);
+    }
+    .cat-filter-btn.active {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(124, 58, 237, 0.25));
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
+    }
+
+    /* EXPERIENCES GRID */
+    .experiences-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 1.8rem;
+    }
+
+    /* CARD DESIGN */
+    .arvr-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      overflow: hidden;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    .arvr-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 240, 255, 0.25);
+    }
+    .arvr-card.is-active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.4);
+    }
+
+    .card-video-box {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: #000;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .card-video-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+    .arvr-card:hover .card-video-box video {
+      transform: scale(1.05);
+    }
+    .card-play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s ease;
+    }
+    .play-btn-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(0, 240, 255, 0.9);
+      color: #03040a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      padding-left: 3px;
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.8);
+      transition: transform 0.2s ease;
+    }
+    .card-video-box:hover .play-btn-circle {
+      transform: scale(1.15);
+      background: #fff;
+    }
+
+    .card-category-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(3, 4, 10, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(8px);
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-family: var(--font-code);
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+    .card-duration-badge {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.85);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-family: var(--font-code);
+      color: #fff;
+    }
+
+    .card-body {
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .card-title {
+      font-family: var(--font-heading);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.45rem;
+      line-height: 1.35;
+    }
+    .card-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 1.2rem;
+    }
+
+    .card-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: auto;
+    }
+    .btn-card-preview {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: all 0.2s ease;
+    }
+    .btn-card-preview:hover {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+    .btn-card-launch {
+      flex: 1.2;
+      background: linear-gradient(135deg, var(--accent-purple), #9333ea);
+      border: none;
+      color: #fff;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      box-shadow: 0 0 15px rgba(124, 58, 237, 0.4);
+    }
+    .btn-card-launch:hover {
+      box-shadow: 0 0 25px rgba(124, 58, 237, 0.8);
+      transform: scale(1.02);
+      color: #fff;
+    }
+    .btn-card-delete {
+      background: transparent;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #ef4444;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.2s ease;
+    }
+    .btn-card-delete:hover {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    /* ============================================================ */
+    /* MODAL: ADD AR/VR EXPERIENCE                                  */
+    /* ============================================================ */
+    .arvr-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 3, 8, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .arvr-modal-overlay.open {
+      display: flex;
+    }
+    .arvr-modal-card {
+      background: linear-gradient(180deg, #0e1430 0%, #060918 100%);
+      border: 1.5px solid var(--border-glow);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 650px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.95), 0 0 50px rgba(0, 240, 255, 0.35);
+      animation: modalFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.95) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-head {
+      padding: 1.3rem 1.8rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-head h3 {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .modal-close-btn:hover { color: #fff; }
+
+    .modal-body {
+      padding: 1.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.3rem;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .form-field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: var(--font-code);
+    }
+    .form-field input, .form-field select, .form-field textarea {
+      background: rgba(3, 4, 12, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    }
+    .file-drop-box {
+      border: 1.5px dashed rgba(0, 240, 255, 0.4);
+      background: rgba(0, 240, 255, 0.04);
+      border-radius: 12px;
+      padding: 1.4rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .file-drop-box:hover {
+      background: rgba(0, 240, 255, 0.08);
+      border-color: var(--accent-cyan);
+    }
+    .file-drop-box i {
+      font-size: 1.8rem;
+      color: var(--accent-cyan);
+      margin-bottom: 0.4rem;
+    }
+    .file-drop-text {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .file-drop-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .modal-submit-btn {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      color: #03040a;
+      border: none;
+      border-radius: 10px;
+      padding: 0.85rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: var(--font-heading);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+      transition: all 0.2s;
+    }
+    .modal-submit-btn:hover {
+      color: #fff;
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.7);
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 2.5rem 2rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    footer a { color: var(--accent-cyan); text-decoration: none; }
+
+    /* TOAST */
+    .arvr-toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: rgba(8, 12, 28, 0.95);
+      border: 1px solid var(--accent-cyan);
+      color: #fff;
+      padding: 0.75rem 1.6rem;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: var(--font-heading);
+      z-index: 9999;
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+    }
+    .arvr-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 768px) {
+      .arvr-nav { padding: 0.8rem 1.2rem; }
+      .holodeck-viewport { height: 320px; }
+      .nav-links-wrap { display: none; }
+      .studio-container { padding: 1.5rem 1rem 4rem; }
+      .experiences-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="grid-bg-overlay"></div>
+  <div class="scanline-overlay"></div>
+
+  <!-- NAVIGATION -->
+  <nav class="arvr-nav">
+    <div class="nav-left">
+      <a href="index.html" class="brand-logo">
+        <span class="bracket">[</span> Design Corner <span class="bracket">]</span>
+      </a>
+      <div class="nav-badge-pill">
+        <span class="pulse-dot"></span>
+        <span>AR/VR Studio</span>
+      </div>
+    </div>
+
+    <div class="nav-links-wrap">
+      <a href="index.html#home" class="nav-link-item"><i class="fas fa-home"></i> Home</a>
+      <a href="index.html#work" class="nav-link-item"><i class="fas fa-cubes"></i> Portfolio</a>
+      <a href="index.html#interactive-3d" class="nav-link-item"><i class="fas fa-cube"></i> 3D Studio</a>
+      <a href="ar-vr.html" class="nav-link-item active"><i class="fas fa-vr-cardboard"></i> AR/VR Studio</a>
+      <a href="addons-store/" class="nav-link-item" target="_blank" style="color:var(--accent-amber);"><i class="fas fa-gift"></i> Free Shop</a>
+      <a href="index.html#contact" class="nav-link-item"><i class="fas fa-paper-plane"></i> Contact</a>
+    </div>
+
+    <button type="button" class="btn-add-experience" onclick="openAddModal()">
+      <i class="fas fa-plus-circle"></i> Add AR/VR Experience
+    </button>
+  </nav>
+
+  <!-- MAIN STUDIO CONTENT -->
+  <main class="studio-container">
+
+    <!-- STUDIO HERO -->
+    <header class="studio-hero">
+      <div class="hero-hud-tag">
+        <i class="fas fa-atom"></i> SPATIAL COMPUTING &amp; EXTENDED REALITY
+      </div>
+      <h1>AR/VR Studio</h1>
+      <p>Interactive spatial walkthroughs, digital twin architectures, and virtual reality experiences engineered for Meta Quest, Apple Vision Pro, and WebXR browser deployment.</p>
+
+      <!-- LIVE TELEMETRY STATS -->
+      <div class="telemetry-bar">
+        <div class="telemetry-item">
+          <span class="telemetry-dot"></span> <span>Engine: <strong>WebXR Spatial</strong></span>
+        </div>
+        <div class="telemetry-item">
+          <span>Resolution: <strong>Spatial 4K · 90 FPS</strong></span>
+        </div>
+        <div class="telemetry-item">
+          <span>Audio: <strong>360° Ambisonic</strong></span>
+        </div>
+        <div class="telemetry-item">
+          <span>Active Nodes: <strong id="totalNodesCount">4 Systems</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- BIG SCREEN HOLODECK CINEMA STAGE                             -->
+    <!-- ============================================================ */ -->
+    <section class="holodeck-stage-card" id="holodeckStage">
+      <div class="holodeck-header">
+        <div class="holodeck-title-group">
+          <div class="holo-icon-box">
+            <i class="fas fa-vr-cardboard"></i>
+          </div>
+          <div>
+            <div class="holo-screen-label">Virtual Reality Experience Viewport</div>
+          </div>
+          <span class="holo-active-badge">
+            <i class="fas fa-circle" style="font-size:0.5rem;"></i> LIVE STEREO PREVIEW
+          </span>
+        </div>
+
+        <div class="holodeck-controls">
+          <button type="button" class="btn-holo-tool" onclick="toggleMuteVideo()" id="btnMute">
+            <i class="fas fa-volume-up"></i> Sound On
+          </button>
+          <button type="button" class="btn-holo-tool" onclick="toggleFullscreen()">
+            <i class="fas fa-expand"></i> Fullscreen
+          </button>
+          <a href="#" target="_blank" id="holodeckLaunchBtn" class="btn-holo-launch">
+            <i class="fas fa-external-link-alt"></i> Launch Full AR/VR Experience
+          </a>
+        </div>
+      </div>
+
+      <!-- MAIN VIDEO THEATER VIEWPORT -->
+      <div class="holodeck-viewport">
+        <div class="hud-reticle-tl"></div>
+        <div class="hud-reticle-br"></div>
+        <div class="hud-watermark-title" id="holoWatermarkCategory">META QUEST 3 · WEBXR</div>
+        <div class="hud-timecode">
+          <i class="fas fa-crosshairs"></i> SPATIAL TRACKING ACTIVE · <span id="holoResolution">4K HDR</span>
+        </div>
+
+        <video id="activeVideoPlayer" autoplay loop playsinline src="media/bim_animation_1.mp4"></video>
+      </div>
+
+      <!-- STAGE BOTTOM BAR -->
+      <div class="holodeck-bottom-bar">
+        <div class="holodeck-desc-box">
+          <h2 class="active-project-name" id="holoActiveTitle">BIM Spatial Architecture Walkthrough</h2>
+          <p class="active-project-desc" id="holoActiveDesc">Real-time stereoscopic architectural walkthrough with spatial physics, dynamic daytime lighting cycle, and interactive room zoning.</p>
+        </div>
+        <div class="active-project-meta">
+          <span class="meta-chip active-link" id="holoTargetLinkChip">
+            <i class="fas fa-link"></i> <span id="holoTargetLinkText">https://webxr.meta.com/demo</span>
+          </span>
+          <span class="meta-chip" id="holoPlatformChip">Meta Quest 3 / Pro</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- EXPERIENCE CATALOG SECTION                                   -->
+    <!-- ============================================================ -->
+    <section class="catalog-section">
+      <div class="catalog-header-bar">
+        <div class="catalog-title-wrap">
+          <h2 class="catalog-title">Experience Catalog</h2>
+          <span class="catalog-count-badge" id="catalogCount">4 Experiences</span>
+        </div>
+
+        <!-- CATEGORY FILTERS -->
+        <div class="category-filters" id="categoryFilters">
+          <button type="button" class="cat-filter-btn active" onclick="filterCategory('All')">All</button>
+          <button type="button" class="cat-filter-btn" onclick="filterCategory('Meta Quest')">Meta Quest</button>
+          <button type="button" class="cat-filter-btn" onclick="filterCategory('Apple Vision Pro')">Apple Vision Pro</button>
+          <button type="button" class="cat-filter-btn" onclick="filterCategory('WebXR Tour')">WebXR 3D</button>
+          <button type="button" class="cat-filter-btn" onclick="filterCategory('Mobile AR')">Mobile AR</button>
+        </div>
+      </div>
+
+      <!-- GRID CARDS -->
+      <div class="experiences-grid" id="experiencesGrid">
+        <!-- Injected via JavaScript -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- MODAL: ADD AR/VR EXPERIENCE                                  -->
+  <!-- ============================================================ -->
+  <div class="arvr-modal-overlay" id="addExperienceModal">
+    <div class="arvr-modal-card">
+      <div class="modal-head">
+        <h3><i class="fas fa-cube" style="color:var(--accent-cyan)"></i> Add AR/VR Experience</h3>
+        <button type="button" class="modal-close-btn" onclick="closeAddModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" onsubmit="handleSaveExperience(event)">
+        <div class="form-field">
+          <label><i class="fas fa-heading"></i> Experience Title *</label>
+          <input type="text" id="expTitle" required placeholder="e.g. Modern Glass Villa VR Walkthrough"/>
+        </div>
+
+        <div class="form-field">
+          <label><i class="fas fa-vr-cardboard"></i> Platform / Category *</label>
+          <select id="expCategory">
+            <option value="Meta Quest">Meta Quest (VR Walkthrough)</option>
+            <option value="Apple Vision Pro">Apple Vision Pro (Spatial Computing)</option>
+            <option value="WebXR Tour">WebXR 3D (Browser Interactive)</option>
+            <option value="Mobile AR">Mobile AR (QuickLook / USDZ)</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label><i class="fas fa-link"></i> Live AR/VR Link or File Link *</label>
+          <input type="url" id="expLink" required placeholder="https://sketchfab.com/models/... or https://your-webxr-app.com"/>
+        </div>
+
+        <div class="form-field">
+          <label><i class="fas fa-video"></i> Video Clip / Tutorial (.mp4)</label>
+          <div class="file-drop-box" onclick="document.getElementById('expVideoFile').click()">
+            <i class="fas fa-film"></i>
+            <div class="file-drop-text" id="fileDropLabel">Click to select MP4 Preview Video</div>
+            <div class="file-drop-sub">Or select from preloaded showcase animations below</div>
+            <input type="file" id="expVideoFile" accept="video/mp4,video/webm" style="display:none;" onchange="handleVideoFilePick(event)"/>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label><i class="fas fa-film"></i> Or Choose Built-in Showcase Video</label>
+          <select id="expSampleVideo" onchange="handleSampleVideoSelect(event)">
+            <option value="">-- Choose local architectural animation clip --</option>
+            <option value="media/bim_animation_1.mp4">BIM Structural Assembly (MP4)</option>
+            <option value="media/interior_wooden_design_.mp4">Luxury Wooden Interior Spatial Tour (MP4)</option>
+            <option value="media/portfolio_1_.mp4">Villa Architectural Exterior XR (MP4)</option>
+            <option value="media/aniii.mp4">Kinetic Architectural Animation (MP4)</option>
+            <option value="media/all_in_one_try.mp4">Full CGI Architecture Showreel (MP4)</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label><i class="fas fa-align-left"></i> Experience Description / Tutorial Notes</label>
+          <textarea id="expDesc" rows="3" placeholder="Brief summary of how to explore, key interactions, or controller layout..."></textarea>
+        </div>
+
+        <button type="submit" class="modal-submit-btn">
+          <i class="fas fa-plus-circle"></i> Save &amp; Publish to AR/VR Studio
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="arvr-toast" id="studioToast"></div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>&copy; 2026 Design Corner · AR/VR Studio. High-End Spatial Architecture &amp; Interactive CGI Solutions.</p>
+    <p style="margin-top:0.4rem;"><a href="index.html">Return to Main Portfolio</a> · <a href="addons-store/">Free Shop</a></p>
+  </footer>
+
+  <script>
+    // DEFAULT BUILT-IN AR/VR EXPERIENCES (High-tech architectural CGI showpieces)
+    const DEFAULT_EXPERIENCES = [
+      {
+        id: 'exp_1',
+        title: 'BIM Spatial Architecture Walkthrough',
+        category: 'Meta Quest',
+        desc: 'Stereoscopic architectural walkthrough with spatial physics, dynamic daytime lighting cycle, and interactive BIM layer isolation.',
+        link: 'https://designcorner488.github.io/#interactive-3d',
+        video: 'media/bim_animation_1.mp4',
+        duration: '0:45',
+        locked: true
+      },
+      {
+        id: 'exp_2',
+        title: 'Luxury Wooden Interior Spatial Tour',
+        category: 'Apple Vision Pro',
+        desc: 'Ultra high-definition spatial computing interior render with natural oak reflections, physical light bounces, and real-time furniture swapping.',
+        link: 'https://designcorner488.github.io/#work',
+        video: 'media/interior_wooden_design_.mp4',
+        duration: '1:12',
+        locked: true
+      },
+      {
+        id: 'exp_3',
+        title: 'Cinematic Parametric Villa XR Showcase',
+        category: 'WebXR Tour',
+        desc: 'Browser-native WebXR exterior villa exploration with full 6DOF movement, aerial drone orbit, and real-time sun angle control.',
+        link: 'https://designcorner488.github.io/',
+        video: 'media/portfolio_1_.mp4',
+        duration: '0:58',
+        locked: true
+      },
+      {
+        id: 'exp_4',
+        title: 'Kinetic Facade & Smart Pavilion AR',
+        category: 'Mobile AR',
+        desc: 'Mobile AR digital twin featuring parametric sun-responsive louvers. Place the 1:1 scale model directly onto any tabletop or site floor.',
+        link: 'https://designcorner488.github.io/#interactive-3d',
+        video: 'media/aniii.mp4',
+        duration: '0:35',
+        locked: true
+      }
+    ];
+
+    let experiencesList = [];
+    let currentExpId = null;
+    let selectedFileUrl = '';
+    let currentFilter = 'All';
+
+    // INITIALIZATION
+    function initStudio() {
+      try {
+        const saved = localStorage.getItem('designcorner_arvr_experiences_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length) {
+            experiencesList = parsed;
+          }
+        }
+      } catch (e) {}
+
+      if (!experiencesList || !experiencesList.length) {
+        experiencesList = JSON.parse(JSON.stringify(DEFAULT_EXPERIENCES));
+      }
+
+      renderCatalog();
+      if (experiencesList.length > 0) {
+        setActiveHolodeckExperience(experiencesList[0]);
+      }
+      updateStats();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('designcorner_arvr_experiences_v1', JSON.stringify(experiencesList));
+      } catch (e) {}
+    }
+
+    // UPDATE STATS
+    function updateStats() {
+      const count = experiencesList.length;
+      document.getElementById('totalNodesCount').textContent = `${count} Systems`;
+      document.getElementById('catalogCount').textContent = `${count} Experience${count > 1 ? 's' : ''}`;
+    }
+
+    // RENDER CATALOG
+    function renderCatalog() {
+      const grid = document.getElementById('experiencesGrid');
+      if (!grid) return;
+
+      const filtered = currentFilter === 'All' 
+        ? experiencesList 
+        : experiencesList.filter(item => item.category === currentFilter);
+
+      grid.innerHTML = '';
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-muted);">
+            <i class="fas fa-vr-cardboard" style="font-size: 2.5rem; color: var(--accent-cyan); margin-bottom: 1rem;"></i>
+            <p>No experiences found in this category.</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement('article');
+        card.className = `arvr-card ${item.id === currentExpId ? 'is-active' : ''}`;
+        card.id = `card_${item.id}`;
+
+        card.innerHTML = `
+          <div class="card-video-box" onclick="selectExperienceById('${item.id}')">
+            <video muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()">
+              <source src="${item.video}" type="video/mp4"/>
+            </video>
+            <div class="card-play-overlay">
+              <div class="play-btn-circle"><i class="fas fa-play"></i></div>
+            </div>
+            <span class="card-category-badge">${item.category}</span>
+            <span class="card-duration-badge">${item.duration || 'Video'}</span>
+          </div>
+          <div class="card-body">
+            <div>
+              <h3 class="card-title">${item.title}</h3>
+              <p class="card-desc">${item.desc || 'Interactive architectural extended reality asset.'}</p>
+            </div>
+            <div class="card-actions-row">
+              <button type="button" class="btn-card-preview" onclick="selectExperienceById('${item.id}')">
+                <i class="fas fa-eye"></i> Preview Clip
+              </button>
+              <a href="${item.link}" target="_blank" class="btn-card-launch">
+                <i class="fas fa-rocket"></i> Launch AR/VR
+              </a>
+              ${!item.locked ? `<button type="button" class="btn-card-delete" onclick="deleteExperience('${item.id}')" title="Delete Experience"><i class="fas fa-trash-alt"></i></button>` : ''}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // SET ACTIVE EXPERIENCE IN HOLODECK
+    function setActiveHolodeckExperience(exp) {
+      currentExpId = exp.id;
+      const player = document.getElementById('activeVideoPlayer');
+      const watermark = document.getElementById('holoWatermarkCategory');
+      const title = document.getElementById('holoActiveTitle');
+      const desc = document.getElementById('holoActiveDesc');
+      const linkChip = document.getElementById('holoTargetLinkText');
+      const launchBtn = document.getElementById('holodeckLaunchBtn');
+      const platformChip = document.getElementById('holoPlatformChip');
+
+      if (player && player.src !== exp.video) {
+        player.src = exp.video;
+        player.play().catch(() => {});
+      }
+
+      if (watermark) watermark.textContent = `${exp.category.toUpperCase()} · SPATIAL XR`;
+      if (title) title.textContent = exp.title;
+      if (desc) desc.textContent = exp.desc || 'Real-time spatial computing experience.';
+      if (linkChip) linkChip.textContent = exp.link;
+      if (launchBtn) launchBtn.href = exp.link;
+      if (platformChip) platformChip.textContent = exp.category;
+
+      // Update card active classes
+      document.querySelectorAll('.arvr-card').forEach(c => c.classList.remove('is-active'));
+      const activeCard = document.getElementById(`card_${exp.id}`);
+      if (activeCard) activeCard.classList.add('is-active');
+    }
+
+    function selectExperienceById(id) {
+      const exp = experiencesList.find(e => e.id === id);
+      if (exp) {
+        setActiveHolodeckExperience(exp);
+        showToast(`🥽 Loaded: ${exp.title}`);
+        // Scroll gently to the holodeck stage
+        document.getElementById('holodeckStage')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    // CATEGORY FILTER
+    function filterCategory(cat) {
+      currentFilter = cat;
+      document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.trim().toLowerCase() === cat.toLowerCase());
+      });
+      renderCatalog();
+    }
+
+    // CONTROLS
+    function toggleMuteVideo() {
+      const player = document.getElementById('activeVideoPlayer');
+      const btn = document.getElementById('btnMute');
+      if (!player) return;
+      player.muted = !player.muted;
+      if (btn) {
+        btn.innerHTML = player.muted ? '<i class="fas fa-volume-mute"></i> Sound Muted' : '<i class="fas fa-volume-up"></i> Sound On';
+      }
+    }
+
+    function toggleFullscreen() {
+      const stage = document.getElementById('holodeckStage');
+      if (!stage) return;
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // MODAL
+    function openAddModal() {
+      document.getElementById('addExperienceModal').classList.add('open');
+    }
+    function closeAddModal() {
+      document.getElementById('addExperienceModal').classList.remove('open');
+      selectedFileUrl = '';
+      document.getElementById('fileDropLabel').textContent = 'Click to select MP4 Preview Video';
+    }
+
+    function handleVideoFilePick(e) {
+      const file = e.target.files?.[0];
+      if (file) {
+        selectedFileUrl = URL.createObjectURL(file);
+        document.getElementById('fileDropLabel').textContent = `✅ Selected: ${file.name}`;
+        showToast(`Video clip "${file.name}" selected!`);
+      }
+    }
+
+    function handleSampleVideoSelect(e) {
+      const val = e.target.value;
+      if (val) {
+        selectedFileUrl = val;
+        document.getElementById('fileDropLabel').textContent = `✅ Preloaded: ${val.split('/').pop()}`;
+        showToast(`Selected built-in clip: ${val.split('/').pop()}`);
+      }
+    }
+
+    function handleSaveExperience(e) {
+      e.preventDefault();
+      const title = document.getElementById('expTitle').value.trim();
+      const category = document.getElementById('expCategory').value;
+      const link = document.getElementById('expLink').value.trim();
+      const desc = document.getElementById('expDesc').value.trim();
+
+      const videoUrl = selectedFileUrl || 'media/bim_animation_1.mp4';
+
+      const newExp = {
+        id: 'exp_' + Date.now(),
+        title: title,
+        category: category,
+        link: link,
+        video: videoUrl,
+        desc: desc || 'Custom spatial architectural experience.',
+        duration: 'Preview',
+        locked: false
+      };
+
+      experiencesList.unshift(newExp);
+      saveState();
+      renderCatalog();
+      setActiveHolodeckExperience(newExp);
+      updateStats();
+
+      closeAddModal();
+      e.target.reset();
+      showToast(`🚀 "${title}" published to AR/VR Studio!`);
+    }
+
+    function deleteExperience(id) {
+      const item = experiencesList.find(e => e.id === id);
+      if (!item || item.locked) return;
+      if (!confirm(`Are you sure you want to remove "${item.title}"?`)) return;
+
+      experiencesList = experiencesList.filter(e => e.id !== id);
+      saveState();
+      renderCatalog();
+      if (currentExpId === id && experiencesList.length > 0) {
+        setActiveHolodeckExperience(experiencesList[0]);
+      }
+      updateStats();
+      showToast(`Removed from AR/VR Studio.`);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('studioToast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+
+    // ON DOM LOAD
+    document.addEventListener('DOMContentLoaded', initStudio);
+  </script>
+</body>
+</html>
