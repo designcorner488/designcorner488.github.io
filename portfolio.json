@@ -125,7 +125,11 @@
     "tool5Title": "Architecture",
     "tool5Desc": "Urban &amp; Interior Viz",
     "tool6Title": "Product Design",
-    "tool6Desc": "3D Prototyping &amp; Models"
+    "tool6Desc": "3D Prototyping &amp; Models",
+    "i3dTag": "Interactive 3D Engine",
+    "i3dTitle1": "3D Storehouse &amp; ",
+    "i3dTitle2": "Asset Vault",
+    "i3dSub": "Explore real-time parametric 3D models with 360° orbit, material shaders, physical specs &amp; video captures"
   },
   "_media": [
     {
@@ -243,16 +247,22 @@
       "url": "media/portfolio_2_.mp4"
     },
     {
-      "name": "skill_1_skill_1_chair_animation.mp4",
-      "displayName": "skill_1_chair_animation.mp4",
+      "name": "taaft-video-6b5a9ff0-8ddd-4eb1-9893-fa137ebe1a9c.mp4",
+      "displayName": "taaft-video-6b5a9ff0-8ddd-4eb1-9893-fa137ebe1a9c",
       "type": "video",
-      "url": "https://designcorner488.github.io/media/skill_1_skill_1_chair_animation.mp4"
+      "url": "https://designcorner488.github.io/media/taaft-video-6b5a9ff0-8ddd-4eb1-9893-fa137ebe1a9c.mp4"
     },
     {
-      "name": "skill_3_skill_3_chair_animation.mp4",
-      "displayName": "skill_3_chair_animation.mp4",
-      "type": "video",
-      "url": "https://designcorner488.github.io/media/skill_3_skill_3_chair_animation.mp4"
+      "name": "sofa_2.glb.glb",
+      "displayName": "sofa 2.glb",
+      "type": "glb",
+      "url": "https://designcorner488.github.io/media/sofa_2.glb.glb"
+    },
+    {
+      "name": "lamp_2.glb.glb",
+      "displayName": "lamp 2.glb",
+      "type": "glb",
+      "url": "https://designcorner488.github.io/media/lamp_2.glb.glb"
     }
   ],
   "categories": [
