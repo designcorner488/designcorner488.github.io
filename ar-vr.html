@@ -378,7 +378,9 @@
     .holodeck-viewport {
       position: relative;
       width: 100%;
-      height: 520px;
+      height: 70vh;
+      min-height: 480px;
+      max-height: 820px;
       background: #020307;
       overflow: hidden;
       display: flex;
@@ -388,8 +390,9 @@
     #activeVideoPlayer {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
+      background: #000;
     }
 
     /* HUD OVERLAYS OVER VIDEO */
@@ -989,7 +992,7 @@
 
     @media (max-width: 768px) {
       .arvr-nav { padding: 0.8rem 1.2rem; }
-      .holodeck-viewport { height: 320px; }
+      .holodeck-viewport { height: 55vw; min-height: 280px; }
       .nav-links-wrap { display: none; }
       .studio-container { padding: 1.5rem 1rem 4rem; }
       .experiences-grid { grid-template-columns: 1fr; }
