@@ -1135,7 +1135,7 @@
       <div class="catalog-header-bar">
         <div class="catalog-title-wrap">
           <h2 class="catalog-title">Experience Catalog</h2>
-          <span class="catalog-count-badge" id="catalogCount">4 Experiences</span>
+          <span class="catalog-count-badge" id="catalogCount">2 Experiences</span>
         </div>
 
         <!-- CATEGORY FILTERS -->
@@ -1201,6 +1201,7 @@
           <label><i class="fas fa-film"></i> Or Choose Built-in Showcase Video</label>
           <select id="expSampleVideo" onchange="handleSampleVideoSelect(event)">
             <option value="">-- Choose local architectural animation clip --</option>
+            <option value="media/process_work.mp4">Design Process &amp; Work Showcase (MP4) ★ New</option>
             <option value="media/bim_animation_1.mp4">BIM Structural Assembly (MP4)</option>
             <option value="media/interior_wooden_design_.mp4">Luxury Wooden Interior Spatial Tour (MP4)</option>
             <option value="media/portfolio_1_.mp4">Villa Architectural Exterior XR (MP4)</option>
@@ -1292,6 +1293,16 @@
         link: 'https://designcorner488.github.io/#interactive-3d',
         video: 'media/bim_animation_1.mp4',
         duration: '0:45',
+        locked: false
+      },
+      {
+        id: 'exp_process',
+        title: 'Design Process & Work Showcase',
+        category: 'WebXR Tour',
+        desc: 'Behind-the-scenes architectural design process — from concept sketches to final 3D visualization and presentation.',
+        link: 'https://designcorner488.github.io/ar-vr.html',
+        video: 'media/process_work.mp4',
+        duration: '0:30',
         locked: false
       }
     ];
