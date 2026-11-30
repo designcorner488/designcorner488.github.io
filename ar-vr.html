@@ -1020,6 +1020,10 @@
           <button type="button" class="btn-holo-tool" onclick="toggleFullscreen()">
             <i class="fas fa-expand"></i> Fullscreen
           </button>
+          <label class="btn-holo-tool" style="cursor:pointer;" title="Upload your own video to the holodeck viewport">
+            <i class="fas fa-upload"></i> Upload Video
+            <input type="file" id="holoVideoUpload" accept="video/mp4,video/webm,video/*" style="display:none;" onchange="handleHoloVideoUpload(event)"/>
+          </label>
           <a href="#" target="_blank" id="holodeckLaunchBtn" class="btn-holo-launch">
             <i class="fas fa-external-link-alt"></i> Launch Full AR/VR Experience
           </a>
@@ -1035,7 +1039,15 @@
           <i class="fas fa-crosshairs"></i> SPATIAL TRACKING ACTIVE · <span id="holoResolution">4K HDR</span>
         </div>
 
-        <video id="activeVideoPlayer" autoplay loop playsinline src="media/bim_animation_1.mp4"></video>
+        <video id="activeVideoPlayer" autoplay loop playsinline muted
+               src="media/bim_animation_1.mp4"
+               onerror="showHoloPlaceholder()"></video>
+        <!-- Placeholder shown when no video is available -->
+        <div id="holoPlaceholder" style="display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.75);color:#00f0ff;font-family:monospace;text-align:center;gap:12px;pointer-events:none;">
+          <i class="fas fa-video-slash" style="font-size:3rem;opacity:0.6;"></i>
+          <div style="font-size:1.1rem;letter-spacing:2px;">NO VIDEO LOADED</div>
+          <div style="font-size:0.8rem;opacity:0.7;">Click <strong style="color:#a855f7;">↑ Upload Video</strong> above to load your AR/VR clip</div>
+        </div>
       </div>
 
       <!-- STAGE BOTTOM BAR -->
@@ -1334,6 +1346,29 @@
       } else {
         document.exitFullscreen().catch(() => {});
       }
+    }
+
+    // HOLODECK UPLOAD VIDEO
+    function handleHoloVideoUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const player = document.getElementById('activeVideoPlayer');
+      const placeholder = document.getElementById('holoPlaceholder');
+      if (player) {
+        player.src = url;
+        player.style.display = 'block';
+        player.play().catch(() => {});
+      }
+      if (placeholder) placeholder.style.display = 'none';
+      showToast('✅ Video loaded: ' + file.name);
+    }
+
+    function showHoloPlaceholder() {
+      const player = document.getElementById('activeVideoPlayer');
+      const placeholder = document.getElementById('holoPlaceholder');
+      if (player) player.style.display = 'none';
+      if (placeholder) placeholder.style.display = 'flex';
     }
 
     // MODAL
