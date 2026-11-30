@@ -737,6 +737,65 @@
       transform: scale(1.02);
       color: #fff;
     }
+    .btn-card-edit {
+      background: rgba(168,85,247,0.15);
+      border: 1px solid rgba(168,85,247,0.4);
+      color: #a855f7;
+      padding: 0.4rem 0.7rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-card-edit:hover {
+      background: rgba(168,85,247,0.3);
+      border-color: #a855f7;
+    }
+    .publish-banner {
+      display: none;
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 9999;
+      background: linear-gradient(135deg, #0d1117 0%, #1a0533 100%);
+      border: 1px solid #a855f7;
+      border-radius: 16px;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 0 32px rgba(168,85,247,0.4);
+      animation: fadeInUp 0.3s ease;
+    }
+    @keyframes fadeInUp {
+      from { transform: translateY(20px); opacity:0; }
+      to   { transform: translateY(0);    opacity:1; }
+    }
+    .publish-banner span { color: #e2e8f0; font-size: 0.9rem; }
+    .btn-publish {
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.4rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+    .btn-publish:hover { transform: scale(1.05); box-shadow: 0 0 16px rgba(168,85,247,0.6); }
+    .btn-discard {
+      background: transparent;
+      color: #94a3b8;
+      border: 1px solid #334155;
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-discard:hover { border-color: #ef4444; color: #ef4444; }
+
     .btn-card-delete {
       background: transparent;
       border: 1px solid rgba(239, 68, 68, 0.3);
@@ -1039,11 +1098,9 @@
           <i class="fas fa-crosshairs"></i> SPATIAL TRACKING ACTIVE · <span id="holoResolution">4K HDR</span>
         </div>
 
-        <video id="activeVideoPlayer" autoplay loop playsinline muted
-               src="media/bim_animation_1.mp4"
-               onerror="showHoloPlaceholder()"></video>
+        <video id="activeVideoPlayer" autoplay loop playsinline muted></video>
         <!-- Placeholder shown when no video is available -->
-        <div id="holoPlaceholder" style="display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.75);color:#00f0ff;font-family:monospace;text-align:center;gap:12px;pointer-events:none;">
+        <div id="holoPlaceholder" style="display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);color:#00f0ff;font-family:monospace;text-align:center;gap:12px;pointer-events:none;z-index:2;">
           <i class="fas fa-video-slash" style="font-size:3rem;opacity:0.6;"></i>
           <div style="font-size:1.1rem;letter-spacing:2px;">NO VIDEO LOADED</div>
           <div style="font-size:0.8rem;opacity:0.7;">Click <strong style="color:#a855f7;">↑ Upload Video</strong> above to load your AR/VR clip</div>
@@ -1156,6 +1213,57 @@
         </button>
       </form>
     </div>
+  </div>
+
+  <!-- EDIT EXPERIENCE MODAL -->
+  <div class="modal-overlay" id="editExperienceModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-edit"></i> Edit AR/VR Experience</div>
+        <button class="modal-close-btn" onclick="closeEditModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="editExpForm" onsubmit="handleUpdateExperience(event)">
+        <input type="hidden" id="editExpId"/>
+        <div class="form-field">
+          <label><i class="fas fa-heading"></i> Title</label>
+          <input type="text" id="editExpTitle" required placeholder="Experience title"/>
+        </div>
+        <div class="form-field">
+          <label><i class="fas fa-tag"></i> Platform / Category</label>
+          <select id="editExpCategory">
+            <option value="Meta Quest">Meta Quest</option>
+            <option value="Apple Vision Pro">Apple Vision Pro</option>
+            <option value="WebXR 3D">WebXR 3D</option>
+            <option value="Mobile AR">Mobile AR</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label><i class="fas fa-link"></i> Launch Link</label>
+          <input type="url" id="editExpLink" placeholder="https://..."/>
+        </div>
+        <div class="form-field">
+          <label><i class="fas fa-align-left"></i> Description</label>
+          <textarea id="editExpDesc" rows="3" placeholder="Describe this AR/VR experience..."></textarea>
+        </div>
+        <div class="form-field">
+          <label><i class="fas fa-film"></i> Replace Preview Video (optional)</label>
+          <label class="file-drop-label" id="editFileDropLabel" style="cursor:pointer;">
+            Click to select new MP4 video
+            <input type="file" id="editVideoFile" accept="video/mp4,video/webm" style="display:none;" onchange="handleEditVideoFilePick(event)"/>
+          </label>
+        </div>
+        <button type="submit" class="modal-submit-btn" style="background:linear-gradient(135deg,#a855f7,#7c3aed);">
+          <i class="fas fa-save"></i> Save Changes
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PUBLISH BANNER -->
+  <div class="publish-banner" id="publishBanner">
+    <span>✏️ You have unsaved changes</span>
+    <button class="btn-discard" onclick="discardChanges()">Discard</button>
+    <button class="btn-publish" onclick="publishChanges()"><i class="fas fa-rocket"></i> Publish Live</button>
   </div>
 
   <!-- TOAST -->
@@ -1271,6 +1379,7 @@
               <a href="${item.link}" target="_blank" class="btn-card-launch">
                 <i class="fas fa-rocket"></i> Launch AR/VR
               </a>
+              <button type="button" class="btn-card-edit" onclick="openEditModal('${item.id}')" title="Edit Experience"><i class="fas fa-edit"></i></button>
               <button type="button" class="btn-card-delete" onclick="deleteExperience('${item.id}')" title="Delete Experience"><i class="fas fa-trash-alt"></i></button>
             </div>
           </div>
@@ -1290,9 +1399,8 @@
       const launchBtn = document.getElementById('holodeckLaunchBtn');
       const platformChip = document.getElementById('holoPlatformChip');
 
-      if (player && player.src !== exp.video) {
-        player.src = exp.video;
-        player.play().catch(() => {});
+      if (player && exp.video) {
+        loadHoloVideo(exp.video);
       }
 
       if (watermark) watermark.textContent = `${exp.category.toUpperCase()} · SPATIAL XR`;
@@ -1353,21 +1461,28 @@
       const file = e.target.files?.[0];
       if (!file) return;
       const url = URL.createObjectURL(file);
+      loadHoloVideo(url);
+      showToast('✅ Video loaded: ' + file.name);
+      // Reset input so same file can be re-picked
+      e.target.value = '';
+    }
+
+    function loadHoloVideo(url) {
       const player = document.getElementById('activeVideoPlayer');
       const placeholder = document.getElementById('holoPlaceholder');
-      if (player) {
-        player.src = url;
-        player.style.display = 'block';
-        player.play().catch(() => {});
-      }
+      if (!player) return;
+      player.style.display = 'block';
+      player.style.zIndex = '1';
+      player.src = url;
+      player.load();
+      player.play().catch(() => {});
       if (placeholder) placeholder.style.display = 'none';
-      showToast('✅ Video loaded: ' + file.name);
     }
 
     function showHoloPlaceholder() {
       const player = document.getElementById('activeVideoPlayer');
       const placeholder = document.getElementById('holoPlaceholder');
-      if (player) player.style.display = 'none';
+      if (player) { player.style.display = 'none'; player.removeAttribute('src'); }
       if (placeholder) placeholder.style.display = 'flex';
     }
 
@@ -1437,6 +1552,7 @@
 
       experiencesList = experiencesList.filter(e => e.id !== id);
       saveState();
+      markUnsaved();
       renderCatalog();
       if (currentExpId === id && experiencesList.length > 0) {
         setActiveHolodeckExperience(experiencesList[0]);
@@ -1455,6 +1571,97 @@
 
     // ON DOM LOAD
     document.addEventListener('DOMContentLoaded', initStudio);
+    // ── EDIT MODAL ──
+    let editSelectedVideoUrl = '';
+
+    function openEditModal(id) {
+      const exp = experiencesList.find(e => e.id === id);
+      if (!exp) return;
+      document.getElementById('editExpId').value = exp.id;
+      document.getElementById('editExpTitle').value = exp.title;
+      document.getElementById('editExpCategory').value = exp.category;
+      document.getElementById('editExpLink').value = exp.link || '';
+      document.getElementById('editExpDesc').value = exp.desc || '';
+      document.getElementById('editFileDropLabel').childNodes[0].textContent = 'Click to select new MP4 video';
+      editSelectedVideoUrl = '';
+      document.getElementById('editExperienceModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editExperienceModal').classList.remove('open');
+      editSelectedVideoUrl = '';
+    }
+
+    function handleEditVideoFilePick(e) {
+      const file = e.target.files?.[0];
+      if (file) {
+        editSelectedVideoUrl = URL.createObjectURL(file);
+        document.getElementById('editFileDropLabel').childNodes[0].textContent = '✅ ' + file.name;
+        showToast('Video selected: ' + file.name);
+      }
+    }
+
+    function handleUpdateExperience(e) {
+      e.preventDefault();
+      const id = document.getElementById('editExpId').value;
+      const idx = experiencesList.findIndex(ex => ex.id === id);
+      if (idx < 0) return;
+
+      experiencesList[idx].title    = document.getElementById('editExpTitle').value.trim();
+      experiencesList[idx].category = document.getElementById('editExpCategory').value;
+      experiencesList[idx].link     = document.getElementById('editExpLink').value.trim();
+      experiencesList[idx].desc     = document.getElementById('editExpDesc').value.trim();
+      if (editSelectedVideoUrl) {
+        experiencesList[idx].video = editSelectedVideoUrl;
+      }
+
+      saveState();
+      renderCatalog();
+      updateStats();
+      closeEditModal();
+      markUnsaved();
+      showToast('✅ Experience updated!');
+
+      // Refresh holodeck if editing the active one
+      if (currentExpId === id) {
+        setActiveHolodeckExperience(experiencesList[idx]);
+      }
+    }
+
+    // ── PUBLISH / UNSAVED CHANGES ──
+    let hasUnsavedChanges = false;
+
+    function markUnsaved() {
+      hasUnsavedChanges = true;
+      document.getElementById('publishBanner').style.display = 'flex';
+    }
+
+    function publishChanges() {
+      saveState();
+      hasUnsavedChanges = false;
+      document.getElementById('publishBanner').style.display = 'none';
+      showToast('🚀 Changes published! All updates saved.');
+    }
+
+    function discardChanges() {
+      if (!confirm('Discard all unsaved changes?')) return;
+      // Reload from localStorage (or defaults if empty)
+      try {
+        const saved = localStorage.getItem('designcorner_arvr_experiences_v2');
+        if (saved) experiencesList = JSON.parse(saved);
+        else experiencesList = JSON.parse(JSON.stringify(DEFAULT_EXPERIENCES));
+      } catch(e) {
+        experiencesList = JSON.parse(JSON.stringify(DEFAULT_EXPERIENCES));
+      }
+      hasUnsavedChanges = false;
+      document.getElementById('publishBanner').style.display = 'none';
+      renderCatalog();
+      updateStats();
+      showToast('Changes discarded.');
+    }
+
+    // Also mark unsaved on add/delete
+    const _origSaveState = saveState;
   </script>
 </body>
 </html>
