@@ -1299,7 +1299,71 @@
     let currentFilter = 'All';
 
     // INITIALIZATION
-    function initStudio() {
+    // ══════════════════════════════════════════════════════
+    // INDEXEDDB — persist uploaded video blobs across refresh
+    // ══════════════════════════════════════════════════════
+    const IDB_NAME    = 'arvr_videos_db';
+    const IDB_STORE   = 'videos';
+    let   _idb        = null;
+
+    function openIDB() {
+      if (_idb) return Promise.resolve(_idb);
+      return new Promise((res, rej) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore(IDB_STORE);
+        req.onsuccess = e => { _idb = e.target.result; res(_idb); };
+        req.onerror   = e => rej(e.target.error);
+      });
+    }
+
+    async function idbSave(key, blob) {
+      try {
+        const db = await openIDB();
+        await new Promise((res, rej) => {
+          const tx  = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(blob, key);
+          tx.oncomplete = res;
+          tx.onerror    = e => rej(e.target.error);
+        });
+      } catch(e) { console.warn('idbSave failed', e); }
+    }
+
+    async function idbGet(key) {
+      try {
+        const db = await openIDB();
+        return await new Promise((res, rej) => {
+          const tx  = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = e => res(e.target.result);
+          req.onerror   = e => rej(e.target.error);
+        });
+      } catch(e) { return null; }
+    }
+
+    async function idbDelete(key) {
+      try {
+        const db = await openIDB();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).delete(key);
+          tx.oncomplete = res;
+          tx.onerror    = e => rej(e.target.error);
+        });
+      } catch(e) {}
+    }
+
+    // Resolve an experience's video — if stored in IDB return blob URL, else raw path
+    async function resolveVideoUrl(exp) {
+      if (!exp.videoKey) return exp.video || '';
+      const blob = await idbGet(exp.videoKey);
+      if (blob) return URL.createObjectURL(blob);
+      return exp.video || ''; // fallback to original path (may be empty)
+    }
+
+    // ══════════════════════════════════════════════════════
+    // INIT
+    // ══════════════════════════════════════════════════════
+    async function initStudio() {
       try {
         const saved = localStorage.getItem('designcorner_arvr_experiences_v2');
         if (saved) {
@@ -1314,11 +1378,26 @@
         experiencesList = JSON.parse(JSON.stringify(DEFAULT_EXPERIENCES));
       }
 
+      // Resolve IDB video blobs into live blob URLs for all experiences
+      for (const exp of experiencesList) {
+        if (exp.videoKey) {
+          const url = await resolveVideoUrl(exp);
+          if (url) exp._blobUrl = url; // temp runtime blob URL
+        }
+      }
+
       renderCatalog();
       if (experiencesList.length > 0) {
         setActiveHolodeckExperience(experiencesList[0]);
       }
       updateStats();
+
+      // Restore holodeck main viewport video if saved
+      const holoBlob = await idbGet('holo_main');
+      if (holoBlob) {
+        const url = URL.createObjectURL(holoBlob);
+        loadHoloVideo(url);
+      }
     }
 
     function saveState() {
@@ -1362,7 +1441,7 @@
         card.innerHTML = `
           <div class="card-video-box" onclick="selectExperienceById('${item.id}')">
             <video muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()">
-              <source src="${item.video}" type="video/mp4"/>
+              <source src="${item._blobUrl || item.video}" type="video/mp4"/>
             </video>
             <div class="card-play-overlay">
               <div class="play-btn-circle"><i class="fas fa-play"></i></div>
@@ -1402,8 +1481,11 @@
       const launchBtn = document.getElementById('holodeckLaunchBtn');
       const platformChip = document.getElementById('holoPlatformChip');
 
-      if (player && exp.video) {
-        loadHoloVideo(exp.video);
+      const videoSrc = exp._blobUrl || exp.video;
+      if (player && videoSrc) {
+        loadHoloVideo(videoSrc);
+      } else if (player && !videoSrc) {
+        showHoloPlaceholder();
       }
 
       if (watermark) watermark.textContent = `${exp.category.toUpperCase()} · SPATIAL XR`;
@@ -1460,13 +1542,14 @@
     }
 
     // HOLODECK UPLOAD VIDEO
-    function handleHoloVideoUpload(e) {
+    async function handleHoloVideoUpload(e) {
       const file = e.target.files?.[0];
       if (!file) return;
       const url = URL.createObjectURL(file);
       loadHoloVideo(url);
-      showToast('✅ Video loaded: ' + file.name);
-      // Reset input so same file can be re-picked
+      // Persist blob in IndexedDB so it survives refresh
+      await idbSave('holo_main', file);
+      showToast('✅ Video saved & loaded: ' + file.name);
       e.target.value = '';
     }
 
@@ -1495,14 +1578,18 @@
     }
     function closeAddModal() {
       document.getElementById('addExperienceModal').classList.remove('open');
-      selectedFileUrl = '';
+      selectedFileUrl   = '';
+      selectedVideoBlob = null;
       document.getElementById('fileDropLabel').textContent = 'Click to select MP4 Preview Video';
     }
+
+    let selectedVideoBlob = null; // store actual blob for IDB persistence
 
     function handleVideoFilePick(e) {
       const file = e.target.files?.[0];
       if (file) {
-        selectedFileUrl = URL.createObjectURL(file);
+        selectedFileUrl  = URL.createObjectURL(file);
+        selectedVideoBlob = file;
         document.getElementById('fileDropLabel').textContent = `✅ Selected: ${file.name}`;
         showToast(`Video clip "${file.name}" selected!`);
       }
@@ -1517,24 +1604,33 @@
       }
     }
 
-    function handleSaveExperience(e) {
+    async function handleSaveExperience(e) {
       e.preventDefault();
-      const title = document.getElementById('expTitle').value.trim();
+      const title    = document.getElementById('expTitle').value.trim();
       const category = document.getElementById('expCategory').value;
-      const link = document.getElementById('expLink').value.trim();
-      const desc = document.getElementById('expDesc').value.trim();
+      const link     = document.getElementById('expLink').value.trim();
+      const desc     = document.getElementById('expDesc').value.trim();
+      const expId    = 'exp_' + Date.now();
 
-      const videoUrl = selectedFileUrl || 'media/bim_animation_1.mp4';
+      let videoUrl  = selectedFileUrl  || '';
+      let videoKey  = null;
+
+      if (selectedVideoBlob) {
+        videoKey = expId;
+        await idbSave(videoKey, selectedVideoBlob);
+      }
 
       const newExp = {
-        id: 'exp_' + Date.now(),
-        title: title,
+        id:       expId,
+        title:    title,
         category: category,
-        link: link,
-        video: videoUrl,
-        desc: desc || 'Custom spatial architectural experience.',
+        link:     link,
+        video:    videoUrl,
+        videoKey: videoKey,  // IDB key — null if no upload
+        desc:     desc || 'Custom spatial architectural experience.',
         duration: 'Preview',
-        locked: false
+        locked:   false,
+        _blobUrl: videoUrl   // runtime blob URL (dies on refresh, restored from IDB)
       };
 
       experiencesList.unshift(newExp);
@@ -1542,17 +1638,19 @@
       renderCatalog();
       setActiveHolodeckExperience(newExp);
       updateStats();
-
+      markUnsaved();
       closeAddModal();
       e.target.reset();
+      selectedVideoBlob = null;
       showToast(`🚀 "${title}" published to AR/VR Studio!`);
     }
 
-    function deleteExperience(id) {
+    async function deleteExperience(id) {
       const item = experiencesList.find(e => e.id === id);
       if (!item) return;
       if (!confirm(`Are you sure you want to remove "${item.title}"?`)) return;
 
+      if (item.videoKey) await idbDelete(item.videoKey);
       experiencesList = experiencesList.filter(e => e.id !== id);
       saveState();
       markUnsaved();
@@ -1595,18 +1693,21 @@
       editSelectedVideoUrl = '';
     }
 
+    let editSelectedVideoBlob = null;
+
     function handleEditVideoFilePick(e) {
       const file = e.target.files?.[0];
       if (file) {
-        editSelectedVideoUrl = URL.createObjectURL(file);
+        editSelectedVideoUrl  = URL.createObjectURL(file);
+        editSelectedVideoBlob = file;
         document.getElementById('editFileDropLabel').childNodes[0].textContent = '✅ ' + file.name;
         showToast('Video selected: ' + file.name);
       }
     }
 
-    function handleUpdateExperience(e) {
+    async function handleUpdateExperience(e) {
       e.preventDefault();
-      const id = document.getElementById('editExpId').value;
+      const id  = document.getElementById('editExpId').value;
       const idx = experiencesList.findIndex(ex => ex.id === id);
       if (idx < 0) return;
 
@@ -1614,8 +1715,15 @@
       experiencesList[idx].category = document.getElementById('editExpCategory').value;
       experiencesList[idx].link     = document.getElementById('editExpLink').value.trim();
       experiencesList[idx].desc     = document.getElementById('editExpDesc').value.trim();
-      if (editSelectedVideoUrl) {
-        experiencesList[idx].video = editSelectedVideoUrl;
+
+      if (editSelectedVideoBlob) {
+        const vKey = experiencesList[idx].videoKey || id;
+        await idbSave(vKey, editSelectedVideoBlob);
+        experiencesList[idx].videoKey = vKey;
+        experiencesList[idx].video    = editSelectedVideoUrl;
+        experiencesList[idx]._blobUrl = editSelectedVideoUrl;
+        editSelectedVideoBlob = null;
+        editSelectedVideoUrl  = '';
       }
 
       saveState();
@@ -1625,7 +1733,6 @@
       markUnsaved();
       showToast('✅ Experience updated!');
 
-      // Refresh holodeck if editing the active one
       if (currentExpId === id) {
         setActiveHolodeckExperience(experiencesList[idx]);
       }
