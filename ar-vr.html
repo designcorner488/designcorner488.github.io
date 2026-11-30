@@ -1390,6 +1390,20 @@
 
       if (!experiencesList || !experiencesList.length) {
         experiencesList = JSON.parse(JSON.stringify(DEFAULT_EXPERIENCES));
+      } else {
+        // Auto-sync any new built-in experiences (e.g. process_work.mp4) on mobile/existing browsers
+        let deletedIds = [];
+        try {
+          deletedIds = JSON.parse(localStorage.getItem('designcorner_arvr_deleted_ids_v1') || '[]');
+        } catch (e) {}
+        let changed = false;
+        for (const def of DEFAULT_EXPERIENCES) {
+          if (!experiencesList.some(e => e.id === def.id) && !deletedIds.includes(def.id)) {
+            experiencesList.push(JSON.parse(JSON.stringify(def)));
+            changed = true;
+          }
+        }
+        if (changed) saveState();
       }
 
       // Resolve IDB video blobs into live blob URLs for all experiences
@@ -1665,6 +1679,13 @@
       if (!confirm(`Are you sure you want to remove "${item.title}"?`)) return;
 
       if (item.videoKey) await idbDelete(item.videoKey);
+      try {
+        const deletedIds = JSON.parse(localStorage.getItem('designcorner_arvr_deleted_ids_v1') || '[]');
+        if (!deletedIds.includes(id)) {
+          deletedIds.push(id);
+          localStorage.setItem('designcorner_arvr_deleted_ids_v1', JSON.stringify(deletedIds));
+        }
+      } catch (e) {}
       experiencesList = experiencesList.filter(e => e.id !== id);
       saveState();
       markUnsaved();
