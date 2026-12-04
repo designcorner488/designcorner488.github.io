@@ -61,6 +61,13 @@ class PublishHandler(BaseHTTPRequestHandler):
         portfolio  = payload.get('portfolio', {})
         media_list = payload.get('media', [])
 
+        # ---- First bring this PC copy up to date (phone may have published) ----
+        sync = subprocess.run(
+            ['git', 'pull', '--rebase', '--autostash', 'origin', BRANCH], cwd=REPO,
+            capture_output=True, text=True, encoding='utf-8', errors='replace'
+        )
+        print('  [Sync] ' + ((sync.stdout or sync.stderr or '').strip() or 'up to date'))
+
         # ---- Process ONLY newly uploaded media files ----
         media_dir = os.path.join(REPO, 'media')
         os.makedirs(media_dir, exist_ok=True)
@@ -119,6 +126,10 @@ class PublishHandler(BaseHTTPRequestHandler):
                 merged.setdefault('settings', {}).update(portfolio.get('settings', {}))
             if '_textOverrides' in portfolio:
                 merged.setdefault('_textOverrides', {}).update(portfolio.get('_textOverrides', {}))
+            if '_fontSizes' in portfolio:
+                merged.setdefault('_fontSizes', {}).update(portfolio.get('_fontSizes', {}))
+            if portfolio.get('_publishedAt'):
+                merged['_publishedAt'] = portfolio['_publishedAt']
             if 'addons' in portfolio:
                 merged['addons'] = portfolio['addons']
             if 'categories' in portfolio and portfolio['categories']:

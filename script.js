@@ -1,6 +1,6 @@
-﻿/* ============================================================
-   PORTFOLIO SCRIPT â€” Dynamic JSON + All Visual Effects
-   Loader Â· Particles Â· Cursor Â· AOS Â· Lightbox Â· Gallery
+/* ============================================================
+   PORTFOLIO SCRIPT — Dynamic JSON + All Visual Effects
+   Loader · Particles · Cursor · AOS · Lightbox · Gallery
    ============================================================ */
 
 const REPO_OWNER = 'designcorner488';
@@ -20,7 +20,7 @@ let currentSoftwareTags = ['Blender', 'Revit', 'D5 Render', 'Animation'];
 let authSuccessCallback = null;
 
 /* ============================================================
-   SLIDE TIMER SETTINGS â€” user can adjust per section in Edit Mode
+   SLIDE TIMER SETTINGS — user can adjust per section in Edit Mode
    ============================================================ */
 const TIMER_KEY = 'dc_slide_timers';
 function getSlideTimers() {
@@ -35,6 +35,7 @@ function getSlideTimers() {
 }
 function saveSlideTimers(obj) {
   localStorage.setItem(TIMER_KEY, JSON.stringify(obj));
+  saveData(getSavedData()); // marks this device as having a newer local edit
   if (portfolioData) {
     portfolioData.settings = portfolioData.settings || {};
     portfolioData.settings.slideTimers = obj;
@@ -108,7 +109,7 @@ function previewTimer(section, val) { /* live preview */ }
 function setQuickSkillTimer(sec) {
   const el = document.getElementById('timerSkills');
   if (el) el.value = sec;
-  showToast(`âš¡ Tools & Skills speed ${sec}s par set ho gayi! Save & Apply karein.`);
+  showToast(`⚡ Tools & Skills speed ${sec}s par set ho gayi! Save & Apply karein.`);
 }
 function saveAllTimers() {
   const sections = ['about', 'skills', 'projects', 'addons', 'hero'];
@@ -121,7 +122,7 @@ function saveAllTimers() {
   saveSlideTimers(t);
   applySlideTimersLive();
   closeSlideTimerModal();
-  showToast('â±ï¸ Timers saved! Live publish ho raha hai...');
+  showToast('⏱️ Timers saved! Live publish ho raha hai...');
   autoPublishAfterUpload('Slide Timers');
 }
 function resetAllTimers() {
@@ -133,7 +134,7 @@ function resetAllTimers() {
     const el = document.getElementById('timer' + k);
     if (el) el.value = k === 'Addons' ? 6 : 5;
   });
-  showToast('â±ï¸ Timers default par reset ho gaye!');
+  showToast('⏱️ Timers default par reset ho gaye!');
   autoPublishAfterUpload('Default Slide Timers');
 }
 window.openSlideTimerModal = openSlideTimerModal;
@@ -146,38 +147,46 @@ window.applySlideTimersLive = applySlideTimersLive;
 window.setQuickSkillTimer = setQuickSkillTimer;
 
 /* ============================================================
-   AUTO-PUBLISH HELPER â€” uploads + publishes after a section change
+   AUTO-PUBLISH HELPER — uploads + publishes after a section change
    ============================================================ */
 let _autoPublishDebounce = null;
-async function autoPublishAfterUpload(label) {
+function autoPublishAfterUpload(label) {
   clearTimeout(_autoPublishDebounce);
-  showToast(`âš¡ ${label} update ho gaya! Publishing live...`, 'info');
-  _autoPublishDebounce = setTimeout(async () => {
-    try {
-      await publishToGitHub();
-    } catch(e) {
-      console.warn('Auto publish note:', e);
-    }
-  }, 1200);
+  showToast(`⬆️ ${label} — publish ho raha hai...`, 'success');
+  _autoPublishDebounce = setTimeout(() => { publishToGitHub(); }, 1800);
 }
-async function autoPublishAfterUpload(label) {
+
+// Any change saved in Edit Mode (text, logo, photo, tags, links, sizes, timers...)
+// goes live by itself a few seconds after the last change — no button needed.
+// Only on a device connected to GitHub, so visitors never trigger it.
+function scheduleAutoPublish() {
+  const owner = editMode || sessionStorage.getItem('cms_session_auth') === 'true'; // also the last edit while leaving Edit Mode
+  if (!owner || !(window.CloudSync && CloudSync.hasToken())) return;
   clearTimeout(_autoPublishDebounce);
-  showToast(`â¬†ï¸ ${label} upload ho gaya, publish ho raha hai...`, 'success');
-  _autoPublishDebounce = setTimeout(async () => {
-    await publishToGitHub();
-  }, 1800);
+  _autoPublishDebounce = setTimeout(() => { publishToGitHub(); }, 4000);
 }
 
 
 /* ============================================================
-   PUBLISH TO GITHUB â€” via local Publish Server (no token needed)
-   Desktop par "Publish Website.bat" chalayein, phir button dabayein.
+   PUBLISH LIVE
+   1) GitHub token saved on this device → publish straight to GitHub
+      (works on phone AND PC — see cloud-sync.js)
+   2) PC "Publish Website.bat" server running → local publish server
+   3) Neither → open the one-time "Mobile Publish Setup" window
    ============================================================ */
 const PUBLISH_SERVER = 'http://localhost:7788';
+const PUBLISH_BTN_IDLE = '<i class="fas fa-cloud-upload-alt"></i> Publish Live';
+let _publishBusy = false;
+let _publishQueued = false;
 
-function closeGhTokenModal() {
-  const m = document.getElementById('ghTokenModal');
-  if (m) m.style.display = 'none';
+// Local-only copies that become part of portfolio.json once published
+const PUBLISHED_LOCAL_KEYS = ['text', 'fontSizes', 'projects', 'addons', 'softwareTags', 'scifiAvatar', 'skillMedia', 'socialLinks', 'logoImg'];
+
+function setPublishBtn(html, disabled) {
+  const btn = document.getElementById('btnPublish');
+  if (!btn) return;
+  btn.disabled = !!disabled;
+  btn.innerHTML = html;
 }
 
 function buildPublishPayload() {
@@ -204,12 +213,31 @@ function buildPublishPayload() {
   if (saved.fontSizes) updatedJson._fontSizes = saved.fontSizes;
   else if (portfolioData && portfolioData._fontSizes) updatedJson._fontSizes = portfolioData._fontSizes;
   if (saved.scifiAvatar) updatedJson.settings.scifiAvatar = saved.scifiAvatar;
+  if ('logoImg' in saved) updatedJson.settings.logoImg = saved.logoImg || '';
   const savedSkillMedia = saved.skillMedia || portfolioData?.settings?.skillMedia;
   if (savedSkillMedia) updatedJson.settings.skillMedia = savedSkillMedia;
+  // Social links (Behance, LinkedIn, Instagram, YouTube, WhatsApp) go live too
+  const socials = Object.assign({}, portfolioData?.settings?.socialLinks || {}, saved.socialLinks || {});
+  if (Object.keys(socials).length) updatedJson.settings.socialLinks = socials;
   updatedJson.settings.slideTimers = getSlideTimers();
   if (typeof getAddons === 'function') updatedJson.addons = getAddons();
   if (typeof getProjects === 'function') updatedJson.projects = getProjects();
   return updatedJson;
+}
+
+// File name for a 3D/animation viewer upload inside /media (same rule as older versions)
+function mediaFileName(item) {
+  let ext = '.mp4';
+  if (item.type === 'glb') ext = '.glb';
+  else if (item.type === 'image') {
+    const b = item.rawBlob || item.blob;
+    const mime = b && b.type ? b.type : '';
+    if (mime.includes('png')) ext = '.png';
+    else if (mime.includes('webp')) ext = '.webp';
+    else if (mime.includes('gif')) ext = '.gif';
+    else ext = '.jpg';
+  }
+  return (item.name || 'media').replace(/[^a-zA-Z0-9._-]/g, '_') + ext;
 }
 
 async function blobToBase64(blob) {
@@ -221,156 +249,164 @@ async function blobToBase64(blob) {
   });
 }
 
-async function publishToGitHub() {
-  const btn = document.getElementById('btnPublish');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing...'; }
-
-  // --- Check if server is running ---
-  let serverRunning = false;
+async function isPublishServerRunning() {
   try {
     const ctrl = new AbortController();
-    const tid  = setTimeout(() => ctrl.abort(), 2500);
+    const tid  = setTimeout(() => ctrl.abort(), 1500);
     const ping = await fetch(PUBLISH_SERVER + '/ping', { signal: ctrl.signal }).catch(() => null);
     clearTimeout(tid);
-    serverRunning = !!(ping && ping.ok);
-  } catch(e) { serverRunning = false; }
+    return !!(ping && ping.ok);
+  } catch(e) { return false; }
+}
 
-  if (!serverRunning) {
-    const token = localStorage.getItem('cms_gh_token');
-    if (token) {
-      try {
-        if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> GitHub API se publish...';
-        showToast('â˜ï¸ GitHub API se live update ho raha hai...', 'success');
-        const portfolio = buildPublishPayload();
-        const fileRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/portfolio.json`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        let sha = null;
-        if (fileRes.ok) {
-          const fileJson = await fileRes.json();
-          sha = fileJson.sha;
-        }
-        const jsonString = JSON.stringify(portfolio, null, 2);
-        const base64Json = btoa(unescape(encodeURIComponent(jsonString)));
-        const putRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/portfolio.json`, {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/vnd.github.v3+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            message: 'Live website update via Edit Mode',
-            content: base64Json,
-            sha: sha,
-            branch: BRANCH
-          })
-        });
-        if (putRes.ok) {
-          showToast('ðŸš€ Live website publish ho gayi! 1-2 min mein update nazar aayega.');
-          if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Publish Live'; }
-          return;
-        }
-      } catch (err) {
-        console.warn('API publish fallback error:', err);
-      }
-    }
-
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Publish Live'; }
-    const modal = document.getElementById('ghTokenModal');
-    if (modal) modal.style.display = 'flex';
+async function publishToGitHub() {
+  if (_publishBusy) { _publishQueued = true; return; }
+  if (!portfolioData) {
+    showToast('⚠️ Website data abhi load nahi hua — page refresh kar ke dobara Publish karein.', 'error');
     return;
   }
+  _publishBusy = true;
+  try {
+    if (window.CloudSync && CloudSync.hasToken()) {
+      await publishViaGitHubApi();
+    } else if (await isPublishServerRunning()) {
+      await publishViaLocalServer();
+    } else if (window.CloudSync) {
+      CloudSync.openSetup('Is device se publish karne ke liye ek dafa GitHub connect karein.');
+    } else {
+      showToast('❌ Publish setup file (cloud-sync.js) load nahi hui', 'error');
+    }
+  } catch(e) {
+    console.warn('Publish error:', e);
+    showToast('❌ Publish error: ' + (e.message || e), 'error');
+  } finally {
+    _publishBusy = false;
+    setPublishBtn(PUBLISH_BTN_IDLE, false);
+    if (_publishQueued) { _publishQueued = false; setTimeout(publishToGitHub, 400); }
+  }
+}
 
-  // --- Build portfolio data ---
+/* ---------- Route 1: straight to GitHub (phone or PC) ---------- */
+async function publishViaGitHubApi() {
+  const startedAt = Date.now();
+  setPublishBtn('<i class="fas fa-spinner fa-spin"></i> Publishing...', true);
+  try {
+    const payload = buildPublishPayload();
+    await addStorehouseModels(payload);
+    const result = await CloudSync.publish({
+      payload,
+      mediaList,
+      fileNameFor: mediaFileName,
+      onProgress: text => {
+        setPublishBtn(`<i class="fas fa-spinner fa-spin"></i> ${text}`, true);
+        showToast('☁️ ' + text, 'success');
+      }
+    });
+    await applyPublishedResult(result.json, result.pendingDone, startedAt);
+    await afterStorehousePublished(result.json);
+    if (result.skipped.length) {
+      showToast(`⚠️ Baqi sab live ho gaya, lekin ${result.skipped.length} file ${CloudSync.MAX_FILE_MB} MB se bari thi: ${result.skipped.join(', ')}. Isay compress kar ke dobara upload karein.`, 'error');
+    } else if (result.uploadedCount) {
+      showToast(`🚀 Published! ${result.uploadedCount} nayi file (${result.uploadedMB} MB). 1-2 min mein sab jagah live.`);
+    } else {
+      showToast('🚀 Published! 1-2 min mein sab jagah live.');
+    }
+  } catch(e) {
+    console.warn('GitHub publish error:', e);
+    const msg = CloudSync.friendlyError(e);
+    showToast('❌ ' + msg, 'error');
+    if (e.status === 401 || e.status === 403 || e.status === 404) CloudSync.openSetup(msg);
+  }
+}
+
+/* ---------- 3D Storehouse models added on this device ----------
+   Their GLB files live in this browser (IndexedDB); send them along
+   so the models show for every visitor, then use the live file.   */
+async function addStorehouseModels(payload) {
+  if (typeof i3dModelsList === 'undefined' || !Array.isArray(i3dModelsList) || !i3dModelsList.length) return;
+  const hasCustom = i3dModelsList.some(m => !DEFAULT_I3D_MODELS.some(d => d.id === m.id));
+  if (!hasCustom && !portfolioData?.settings?.i3dModels) return; // nothing added — keep built-in list
+  saveI3dModelsState();
+  const list = JSON.parse(JSON.stringify(portfolioData.settings.i3dModels || []));
+  for (const m of list) {
+    if (!m.fileKey) continue;
+    const rec = await dbGetItem(m.fileKey);
+    if (rec && rec.blob) {
+      m.src = 'data:model/gltf-binary;base64,' + await blobToBase64(rec.blob);
+      m.fileKey = '';
+    }
+  }
+  payload.settings = payload.settings || {};
+  payload.settings.i3dModels = list;
+}
+
+async function afterStorehousePublished(json) {
+  const live = json?.settings?.i3dModels;
+  if (!Array.isArray(live) || typeof i3dModelsList === 'undefined') return;
+  for (const m of i3dModelsList) {
+    const pub = live.find(x => x.id === m.id);
+    if (m.fileKey && pub && pub.src && !pub.fileKey) {
+      await dbDeleteItem(m.fileKey);
+      m.fileKey = '';
+      m.liveSrc = pub.src; // keep showing the local copy until the page reloads
+    }
+  }
+  saveI3dModelsState();
+}
+
+/* ---------- Route 2: PC local publish server ---------- */
+async function publishViaLocalServer() {
+  const startedAt = Date.now();
   const portfolio = buildPublishPayload();
+  portfolio._publishedAt = new Date().toISOString();
 
-  // --- Smart Delta Sync: Only upload NEW media files ---
-  if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking changes...';
-  const idbItems = await dbGetAllItems();
+  setPublishBtn('<i class="fas fa-spinner fa-spin"></i> Checking changes...', true);
   const mediaPayload = [];
+  const pendingDone = [];
+  const mediaOrder = [];
   let skipped = 0;
 
-  // Track what is ALREADY published in portfolio.json
-  const publishedMap = new Map();
-  (portfolioData?._media || []).forEach(m => {
-    if (m && m.name) publishedMap.set(m.name, m);
-  });
+  // Viewer list in display order: live items stay, new uploads are sent as files
+  for (const item of mediaList) {
+    if (!item || item.id === 'sample-default') continue;
+    if (item.published) { mediaOrder.push(item.published); continue; }
+    if (!item.pending || !item.rawBlob) continue;
+    if (item.rawBlob.size / (1024 * 1024) > 95) { skipped++; continue; }
+    const safe = mediaFileName(item);
+    try {
+      mediaPayload.push({ name: safe, displayName: item.name, type: item.type, dataBase64: await blobToBase64(item.rawBlob), size: item.rawBlob.size });
+      mediaOrder.push({ name: safe, displayName: item.name, type: item.type, url: '' });
+      pendingDone.push({ id: item.id, name: safe });
+    } catch(e) { console.warn('blob convert error:', e); }
+  }
 
-  const activeMediaList = [];
-
+  // Tools & Skills showcase files (kept on this PC until published)
+  const idbItems = await dbGetAllItems();
   for (const item of idbItems) {
-    if (!item.blob) continue;
-    const sizeMB = item.blob.size / (1024 * 1024);
-    if (sizeMB > 95) { skipped++; continue; }
-
-    const isSkillItem = item.id && String(item.id).startsWith('skill_media_');
-
-    let ext = '.mp4';
-    if (item.type === 'glb') ext = '.glb';
-    else if (item.type === 'image') {
-      const mime = item.blob && item.blob.type ? item.blob.type : '';
-      if (mime.includes('png')) ext = '.png';
-      else if (mime.includes('webp')) ext = '.webp';
-      else if (mime.includes('gif')) ext = '.gif';
-      else ext = '.jpg';
-    }
-
-    if (isSkillItem) {
-      const toolIdx = parseInt(String(item.id).replace('skill_media_', '')) || 0;
-      const baseClean = (item.name || `tool_${toolIdx}`).replace(/[^a-zA-Z0-9._-]/g, '_');
-      const safe = `skill_${toolIdx}_${baseClean}`.replace(/\.[^.]+$/, '') + ext;
-      try {
-        const b64 = await blobToBase64(item.blob);
-        mediaPayload.push({
-          name: safe,
-          displayName: item.name || `Skill ${toolIdx}`,
-          type: item.type,
-          dataBase64: b64,
-          size: item.blob.size
-        });
-      } catch(e) { console.warn('skill blob convert error:', e); }
-
-      portfolio.settings = portfolio.settings || {};
-      portfolio.settings.skillMedia = portfolio.settings.skillMedia || {};
-      portfolio.settings.skillMedia[toolIdx] = {
-        idx: toolIdx,
-        name: DEFAULT_SKILL_TOOLS[toolIdx]?.name || item.name,
-        type: item.type,
-        url: `media/${safe}`
-      };
-      continue;
-    }
-
-    const safe = (item.name || 'media').replace(/[^a-zA-Z0-9._-]/g, '_') + ext;
-
-    if (publishedMap.has(safe)) {
-      activeMediaList.push(publishedMap.get(safe));
-    } else {
-      try {
-        const b64 = await blobToBase64(item.blob);
-        mediaPayload.push({
-          name: safe,
-          displayName: item.name,
-          type: item.type,
-          dataBase64: b64,
-          size: item.blob.size
-        });
-      } catch(e) { console.warn('blob convert error:', e); }
-    }
+    if (!item.blob || !(item.id && String(item.id).startsWith('skill_media_'))) continue;
+    if (item.blob.size / (1024 * 1024) > 95) { skipped++; continue; }
+    const toolIdx = parseInt(String(item.id).replace('skill_media_', '')) || 0;
+    const ext = item.type === 'glb' ? '.glb' : (item.type === 'video' ? '.mp4' : (mediaFileName({ type: 'image', rawBlob: item.blob }).match(/\.[^.]+$/)?.[0] || '.jpg'));
+    const baseClean = (item.name || `tool_${toolIdx}`).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const safe = `skill_${toolIdx}_${baseClean}`.replace(/\.[^.]+$/, '') + ext;
+    try {
+      mediaPayload.push({ name: safe, displayName: item.name || `Skill ${toolIdx}`, type: item.type, dataBase64: await blobToBase64(item.blob), size: item.blob.size });
+    } catch(e) { console.warn('skill blob convert error:', e); continue; }
+    portfolio.settings = portfolio.settings || {};
+    portfolio.settings.skillMedia = portfolio.settings.skillMedia || {};
+    portfolio.settings.skillMedia[toolIdx] = {
+      idx: toolIdx,
+      name: DEFAULT_SKILL_TOOLS[toolIdx]?.name || item.name,
+      type: item.type,
+      url: `media/${safe}`
+    };
   }
 
-  portfolio._media = activeMediaList;
-  if (skipped > 0) showToast(`âš ï¸ ${skipped} file(s) 95MB+ â€” skip ho gaye (too large)`, 'error');
+  portfolio._media = mediaOrder;
+  if (skipped > 0) showToast(`⚠️ ${skipped} file(s) 95MB+ — skip ho gaye (too large)`, 'error');
 
-  // --- Send to publish server ---
-  if (mediaPayload.length > 0) {
-    if (btn) btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${mediaPayload.length} new file(s) push...`;
-    showToast(`â˜ï¸ ${mediaPayload.length} nayi media file(s) upload ho rahi hain...`, 'success');
-  } else {
-    if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Live sync...';
-    showToast('âš¡ Instant Sync: Sirf new edits push ho rahe hain...', 'success');
-  }
+  setPublishBtn(`<i class="fas fa-spinner fa-spin"></i> ${mediaPayload.length ? mediaPayload.length + ' new file(s) push...' : 'Live sync...'}`, true);
+  showToast(mediaPayload.length ? `☁️ ${mediaPayload.length} nayi media file(s) upload ho rahi hain...` : '⚡ Sirf new edits push ho rahe hain...', 'success');
 
   try {
     const res  = await fetch(PUBLISH_SERVER + '/publish', {
@@ -380,22 +416,69 @@ async function publishToGitHub() {
     });
     const json = await res.json();
     if (json.ok) {
-      if (mediaPayload.length > 0) {
-        showToast(`ðŸš€ Published! ${mediaPayload.length} nayi file(s) live. 1-2 min mein update!`);
-      } else {
-        showToast('âš¡ Published instantly! Tamam edits live ho gaye.');
-      }
-      if (json.media) {
-        portfolioData._media = json.media;
-      }
+      const finalMedia = Array.isArray(json.media) && json.media.length ? json.media : null;
+      const published = Object.assign({}, portfolio, finalMedia ? { _media: finalMedia } : {});
+      const byName = new Map((finalMedia || []).map(m => [m.name, m]));
+      const done = pendingDone.filter(p => byName.has(p.name)).map(p => ({ id: p.id, entry: byName.get(p.name) }));
+      await applyPublishedResult(published, done, startedAt);
+      showToast(mediaPayload.length ? `🚀 Published! ${mediaPayload.length} nayi file(s) live. 1-2 min mein update!` : '⚡ Published! Tamam edits live ho gaye.');
     } else {
-      showToast('âŒ Publish fail: ' + (json.message || 'unknown'), 'error');
+      showToast('❌ Publish fail: ' + (json.message || 'unknown'), 'error');
     }
   } catch(e) {
-    showToast('âŒ Network error: ' + e.message, 'error');
+    showToast('❌ Network error: ' + e.message, 'error');
   }
+}
 
-  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Publish Live'; }
+/* ---------- After a successful publish ----------
+   The live portfolio.json now holds everything, so this device's
+   temporary copies (browser storage + pending uploads) are cleared.
+   That keeps phone and PC from showing different versions.        */
+async function applyPublishedResult(json, pendingDone, startedAt) {
+  portfolioData = json;
+
+  const doneById = new Map((pendingDone || []).map(p => [String(p.id), p.entry]));
+  mediaList.forEach(item => {
+    if (item && item.pending && doneById.has(String(item.id))) {
+      item.published = doneById.get(String(item.id));
+      item.pending = false;
+    }
+  });
+
+  const liveNames = new Set((json._media || []).map(m => m && m.name));
+  try {
+    const items = await dbGetAllItems();
+    for (const it of items) {
+      if (isSideStoreItem(it.id)) continue; // Tools & Skills / Storehouse files are handled separately
+      if (doneById.has(String(it.id)) || (!it.v2 && it.blob && liveNames.has(mediaFileName({ ...it, rawBlob: it.blob })))) {
+        await dbDeleteItem(it.id);
+      }
+    }
+  } catch(e) { console.warn('Pending upload cleanup note:', e); }
+
+  clearPublishedLocalEdits(startedAt);
+}
+
+function clearPublishedLocalEdits(olderThan) {
+  const d = getSavedData();
+  if ((d._editedAt || 0) > olderThan) return; // new edits made during publish — keep them for next time
+  PUBLISHED_LOCAL_KEYS.forEach(k => { delete d[k]; });
+  try { localStorage.setItem('portfolio_edit_data', JSON.stringify(d)); } catch(e) {}
+  try { localStorage.removeItem(TIMER_KEY); } catch(e) {}
+}
+
+// On page load: if another device published after this device's last edit,
+// drop this device's old local copies so the newest live version shows.
+function reconcileLocalEdits() {
+  const pub = Date.parse(portfolioData?._publishedAt || '');
+  if (!pub) return;
+  const d = getSavedData();
+  if ((d._editedAt || 0) >= pub) return; // this device has newer, not-yet-published edits
+  if (PUBLISHED_LOCAL_KEYS.some(k => k in d)) {
+    PUBLISHED_LOCAL_KEYS.forEach(k => { delete d[k]; });
+    try { localStorage.setItem('portfolio_edit_data', JSON.stringify(d)); } catch(e) {}
+  }
+  try { localStorage.removeItem(TIMER_KEY); } catch(e) {}
 }
 
 /* ============================================================
@@ -548,7 +631,7 @@ function initNavbar() {
 }
 
 /* ============================================================
-   AOS â€” Scroll Reveal
+   AOS — Scroll Reveal
    ============================================================ */
 function initAOS() {
   const obs = new IntersectionObserver(entries => {
@@ -612,21 +695,35 @@ function animateNum(id, target) {
 /* ============================================================
    LOAD PORTFOLIO FROM portfolio.json
    ============================================================ */
+// Live data: straight from GitHub (new publishes show within seconds),
+// falling back to the website copy — see CloudSync.fetchLiveJson
+async function fetchPortfolioJson() {
+  if (window.CloudSync) {
+    try { return await CloudSync.fetchLiveJson('portfolio.json', 'portfolio.json'); } catch(e) {}
+  }
+  try {
+    const res = await fetch('portfolio.json?nc=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) return await res.json();
+  } catch(e) {}
+  const res = await fetch(DATA_URL, { cache: 'no-store' });
+  if (res.ok) return await res.json();
+  throw new Error('portfolio.json load failed');
+}
+let _portfolioFetch = null;
+function fetchPortfolioOnce() {
+  if (!_portfolioFetch) _portfolioFetch = fetchPortfolioJson().finally(() => { setTimeout(() => { _portfolioFetch = null; }, 0); });
+  return _portfolioFetch;
+}
+
 async function loadPortfolio() {
   try {
-    const res = await fetch('portfolio.json?nc=' + Date.now());
-    if (!res.ok) throw new Error('Local fetch failed');
-    portfolioData = await res.json();
-  } catch(e1) {
-    try {
-      const res = await fetch(DATA_URL);
-      if (res.ok) portfolioData = await res.json();
-    } catch(e2) {
-      console.warn('Portfolio fetch fallback failed:', e2);
-    }
+    portfolioData = await fetchPortfolioOnce();
+  } catch(e) {
+    console.warn('Portfolio fetch failed:', e);
   }
 
   if (portfolioData) {
+    try { reconcileLocalEdits(); } catch(e) { console.warn('reconcileLocalEdits error:', e); }
     try { applySettings(portfolioData.settings); } catch(e) { console.warn('applySettings error:', e); }
     try { applySlideTimersLive(); } catch(e) { console.warn('applySlideTimersLive error:', e); }
     try { loadSavedEdits(); } catch(e) { console.warn('loadSavedEdits error:', e); }
@@ -926,17 +1023,17 @@ function initContactForm() {
       const cleanPhone = phoneText.replace(/[^0-9]/g, '');
 
       let waMsg = `*New Portfolio Inquiry*\n`;
-      if (name)    waMsg += `ðŸ‘¤ *Name:* ${name}\n`;
-      if (email)   waMsg += `ðŸ“§ *Email:* ${email}\n`;
-      if (service) waMsg += `ðŸ› ï¸ *Service:* ${service}\n`;
-      if (msg)     waMsg += `ðŸ’¬ *Message:* ${msg}`;
+      if (name)    waMsg += `👤 *Name:* ${name}\n`;
+      if (email)   waMsg += `📧 *Email:* ${email}\n`;
+      if (service) waMsg += `🛠️ *Service:* ${service}\n`;
+      if (msg)     waMsg += `💬 *Message:* ${msg}`;
 
       openDirectWhatsApp(cleanPhone, waMsg);
     });
   }
 
   // ----------------------------------------------------------------
-  // SEND MESSAGE â€” Web3Forms (direct server-to-server, no client email needed)
+  // SEND MESSAGE — Web3Forms (direct server-to-server, no client email needed)
   // ----------------------------------------------------------------
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -973,7 +1070,7 @@ function initContactForm() {
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify({
             access_key: WEB3FORMS_KEY,
-            subject: `New Portfolio Inquiry: ${service || 'General'} â€” from ${name}`,
+            subject: `New Portfolio Inquiry: ${service || 'General'} — from ${name}`,
             from_name: name,
             email: email,
             name: name,
@@ -1050,7 +1147,7 @@ function initContactForm() {
       const body    = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nService: ${service || 'Not specified'}\n\nMessage:\n${msg}`);
       const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(targetEmail)}&su=${subject}&body=${body}`;
       window.open(gmailUrl, '_blank');
-      showToast('\u{1F4E7} Servers down hain â€” Gmail open ho raha hai. Message pehle se bhara hua hai, bas Send dabayein.');
+      showToast('\u{1F4E7} Servers down hain — Gmail open ho raha hai. Message pehle se bhara hua hai, bas Send dabayein.');
     }
 
     if (submitBtn) {
@@ -1084,7 +1181,7 @@ window.triggerAddSoftware = function() {
 window.lockEditMode = function() {
   sessionStorage.removeItem('cms_session_auth');
   if (editMode) toggleEditMode();
-  showToast('ðŸ”’ Edit Mode lock ho gaya!', 'error');
+  showToast('🔒 Edit Mode lock ho gaya!', 'error');
 };
 window.openSoftwareModal = openSoftwareModal;
 window.closeSoftwareModal = closeSoftwareModal;
@@ -1112,7 +1209,7 @@ function initLogoUpload() {
         const d = getSavedData();
         d.logoImg = dataUrl;
         saveData(d);
-        showToast('ðŸŽ¨ Logo update ho gaya!');
+        showToast('🎨 Logo update ho gaya!');
       };
       reader.readAsDataURL(file);
       this.value = '';
@@ -1123,7 +1220,7 @@ function initLogoUpload() {
     removeBtn.addEventListener('click', () => {
       setNavLogo(null);
       const d = getSavedData();
-      delete d.logoImg;
+      d.logoImg = ''; // '' = removed (so the removal goes live too)
       saveData(d);
       showToast('Logo remove ho gaya!', 'error');
     });
@@ -1203,7 +1300,7 @@ function adjustActiveFontSize(delta) {
                        document.querySelector('.editable');
   }
   if (!activeEditableEl) {
-    showToast('âš ï¸ Pehle kisi text par click karein!', 'error');
+    showToast('⚠️ Pehle kisi text par click karein!', 'error');
     return;
   }
 
@@ -1222,7 +1319,7 @@ function adjustActiveFontSize(delta) {
     d.fontSizes[key] = newSize;
     saveData(d);
   }
-  showToast(`ðŸ—š Text Size: ${newSize}`, 'success');
+  showToast(`🗚 Text Size: ${newSize}`, 'success');
 }
 
 function resetActiveFontSize() {
@@ -1253,9 +1350,9 @@ function initEditMode() {
   if (navBtn) navBtn.addEventListener('click', tryToggleEditMode);
   document.getElementById('btnSave')?.addEventListener('click', saveAll);
   document.getElementById('btnReset')?.addEventListener('click', () => {
-    if (confirm('âš ï¸ Sab local edits reset ho jayengi! Sure hain?')) {
+    if (confirm('⚠️ Sab local edits reset ho jayengi! Sure hain?')) {
       localStorage.removeItem('portfolio_edit_data');
-      showToast('ðŸ”„ Reset! Reload ho raha hai...', 'error');
+      showToast('🔄 Reset! Reload ho raha hai...', 'error');
       setTimeout(() => location.reload(), 1200);
     }
   });
@@ -1295,7 +1392,7 @@ function initEditMode() {
   document.getElementById('btnLock')?.addEventListener('click', () => {
     sessionStorage.removeItem('cms_session_auth');
     if (editMode) toggleEditMode();
-    showToast('ðŸ”’ Edit Mode lock ho gaya!', 'error');
+    showToast('🔒 Edit Mode lock ho gaya!', 'error');
   });
 
   // Password verification modal
@@ -1322,7 +1419,7 @@ function initEditMode() {
       const data = getSavedData();
       data.profilePhoto = e.target.result;
       saveData(data);
-      showToast('ðŸ“¸ Profile photo update ho gayi!');
+      showToast('📸 Profile photo update ho gayi!');
     };
     reader.readAsDataURL(file);
     this.value = '';
@@ -1376,7 +1473,7 @@ function initEditMode() {
     saveData(data);
 
     document.getElementById('socialModal')?.classList.remove('open');
-    showToast(`ðŸ”— ${currentSocialPlatform.toUpperCase()} connect ho gaya!`);
+    showToast(`🔗 ${currentSocialPlatform.toUpperCase()} connect ho gaya!`);
   });
 
   // Keyboard shortcuts
@@ -1468,7 +1565,7 @@ function handleEditAuth() {
   } else {
     if (err) {
       err.style.display = 'block';
-      err.textContent = 'âŒ Incorrect password! Access denied.';
+      err.textContent = '❌ Incorrect password! Access denied.';
     }
     passInput?.focus();
   }
@@ -1519,7 +1616,7 @@ function toggleEditMode() {
         });
       }
     });
-    // Social links â€” click to set URL
+    // Social links — click to set URL
     document.querySelectorAll('.social-link').forEach(link => {
       link.onclick = e => {
         if (!editMode) return;
@@ -1527,11 +1624,11 @@ function toggleEditMode() {
         openSocialModal(link.dataset.platform, link);
       };
     });
-    showToast('âœï¸ Edit Mode ON â€” text par click kar ke edit ya size change karein!');
+    showToast('✏️ Edit Mode ON — text par click kar ke edit ya size change karein!');
   } else {
     hideFloatingTextSizeBar();
     document.querySelectorAll('.editable').forEach(el => el.removeAttribute('contenteditable'));
-    showToast('âœ… View Mode â€” changes browser mein save hain!');
+    showToast(window.CloudSync && CloudSync.hasToken() ? '✅ View Mode — tabdeeliyan live ho rahi hain' : '✅ View Mode — changes is device par save hain');
   }
   renderOrbitTags();
 }
@@ -1570,7 +1667,7 @@ function renderOrbitTags() {
     container.appendChild(span);
   });
 }
-// No inline floating pill â€” 'Manage Software Tags' button is below the orbit card
+// No inline floating pill — 'Manage Software Tags' button is below the orbit card
 
 function openSoftwareModal() {
   renderSoftwareModalList();
@@ -1626,7 +1723,7 @@ function renderSoftwareModalList() {
       const d = getSavedData();
       d.softwareTags = currentSoftwareTags;
       saveData(d);
-      showToast('ðŸ—‘ï¸ Tag remove ho gaya!');
+      showToast('🗑️ Tag remove ho gaya!');
     });
     list.appendChild(chip);
   });
@@ -1637,7 +1734,7 @@ function addNewSoftwareTag() {
   const val = input?.value.trim();
   if (!val) return;
   if (currentSoftwareTags.length >= 12) {
-    showToast('âš ï¸ Maximum 12 software tags rakh sakte hain', 'error');
+    showToast('⚠️ Maximum 12 software tags rakh sakte hain', 'error');
     return;
   }
   currentSoftwareTags.push(val);
@@ -1647,7 +1744,7 @@ function addNewSoftwareTag() {
   const d = getSavedData();
   d.softwareTags = currentSoftwareTags;
   saveData(d);
-  showToast(`âœ¨ "${val}" circle mein add ho gaya!`);
+  showToast(`✨ "${val}" circle mein add ho gaya!`);
 }
 
 function openSocialModal(platform, el) {
@@ -1701,52 +1798,12 @@ async function saveAll() {
   data.softwareTags = currentSoftwareTags;
   saveData(data);
 
-  // Sync to GitHub if token exists in browser
-  const token = localStorage.getItem('cms_gh_token');
-  if (token && portfolioData) {
-    try {
-      showToast('â˜ï¸ GitHub par publish ho raha hai...', 'success');
-      const fullPayload = buildPublishPayload();
-      portfolioData = fullPayload;
-
-      const fileRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/portfolio.json`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      let sha = null;
-      if (fileRes.ok) {
-        const fileJson = await fileRes.json();
-        sha = fileJson.sha;
-      }
-
-      const jsonString = JSON.stringify(fullPayload, null, 2);
-      const base64Json = btoa(unescape(encodeURIComponent(jsonString)));
-
-      const putRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/portfolio.json`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/vnd.github.v3+json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          message: 'Update portfolio directly from website edit mode',
-          content: base64Json,
-          sha: sha,
-          branch: BRANCH
-        })
-      });
-
-      if (putRes.ok) {
-        showToast('ðŸš€ Live website update ho gayi aur GitHub par save ho gayi!');
-      } else {
-        showToast('ðŸ’¾ Changes browser mein save ho gaye!');
-      }
-    } catch (e) {
-      console.warn(e);
-      showToast('ðŸ’¾ Changes browser mein save ho gaye!');
-    }
+  // If this device is connected to GitHub, Save also publishes live (phone or PC)
+  if (window.CloudSync && CloudSync.hasToken() && portfolioData) {
+    showToast('💾 Saved — ab live publish ho raha hai...', 'success');
+    await publishToGitHub();
   } else {
-    showToast('ðŸ’¾ Tamam changes browser mein save ho gaye!');
+    showToast('💾 Changes is device par save ho gaye. Live karne ke liye toolbar mein "Connect" se GitHub jorein.');
   }
 
   if (saveBtn) {
@@ -1758,13 +1815,18 @@ async function saveAll() {
 function getSavedData() {
   try { return JSON.parse(localStorage.getItem('portfolio_edit_data') || '{}'); } catch { return {}; }
 }
-function saveData(data) {
+// stamp=false is for housekeeping writes that are not real edits
+function saveData(data, stamp = true) {
+  if (stamp) {
+    data._editedAt = Date.now();
+    scheduleAutoPublish();
+  }
   try {
     localStorage.setItem('portfolio_edit_data', JSON.stringify(data));
   } catch {
-    const slim = { text: data.text, socialLinks: data.socialLinks };
+    const slim = { text: data.text, socialLinks: data.socialLinks, _editedAt: data._editedAt };
     try { localStorage.setItem('portfolio_edit_data', JSON.stringify(slim)); } catch {}
-    showToast('âš ï¸ Image size zyada hai â€” text save ho gaya', 'error');
+    showToast('⚠️ Image size zyada hai — text save ho gaya', 'error');
   }
 }
 
@@ -1779,7 +1841,9 @@ function loadSavedEdits() {
 
   // 2. Local browser edits (for owner)
   const data = getSavedData();
-  if (data.logoImg) setNavLogo(data.logoImg);
+  // Logo: this device's newer change, else the live one
+  const logo = ('logoImg' in data) ? data.logoImg : portfolioData?.settings?.logoImg;
+  setNavLogo(logo || null);
   if (data.text) {
     Object.entries(data.text).forEach(([key, val]) => {
       const el = document.querySelector(`[data-key="${key}"]`);
@@ -1812,12 +1876,15 @@ function loadSavedEdits() {
     expEl.textContent = '10+';
     if (data.text && data.text.aboutExpNum) {
       data.text.aboutExpNum = '10+';
-      saveData(data);
+      saveData(data, false);
     }
   }
   if (typeof renderAddons === 'function') renderAddons();
-  if (data.socialLinks) {
-    Object.entries(data.socialLinks).forEach(([platform, url]) => {
+  // Social links: published ones (for visitors) + this device's newer edits
+  const socialLinks = Object.assign({}, portfolioData?.settings?.socialLinks || {}, data.socialLinks || {});
+  if (Object.keys(socialLinks).length) {
+    Object.entries(socialLinks).forEach(([platform, url]) => {
+      if (!url) return;
       document.querySelectorAll(`[data-platform="${platform}"]`).forEach(el => {
         el.href = url;
         el.target = '_blank';
@@ -1846,17 +1913,19 @@ function showToast(msg, type = 'success') {
   toast.style.borderColor = type === 'error' ? 'rgba(239,68,68,.4)' : 'rgba(16,185,129,.4)';
   toast.style.color       = type === 'error' ? '#ef4444' : 'var(--green)';
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 3000);
+  // Longer messages stay a bit longer; a new toast restarts the timer
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toast.classList.remove('show'), Math.min(9000, Math.max(3000, msg.length * 55)));
 }
 
-console.log('%câœï¸ Edit Mode Loaded', 'color:#a855f7;font-size:1.1rem;font-weight:bold;');
+console.log('%c✏️ Edit Mode Loaded', 'color:#a855f7;font-size:1.1rem;font-weight:bold;');
 console.log('%cCtrl+E = Toggle Edit | Ctrl+S = Save', 'color:#06b6d4;');
 
 
 
 
 /* ============================================================
-   DYNAMIC ORBIT SYSTEM â€” 1 Rotating Planet per Software Tag
+   DYNAMIC ORBIT SYSTEM — 1 Rotating Planet per Software Tag
    ============================================================ */
 const SOFTWARE_CONFIGS = {
   'blender':      { icon: 'fas fa-cube', grad: 'linear-gradient(135deg,#f7931e,#f59e0b)' },
@@ -1928,7 +1997,7 @@ function renderDynamicOrbitSystem() {
     planet.style.background = conf.grad;
     planet.style.setProperty('--start-angle', startAngle + 'deg');
     planet.style.animation = `dynamicCounterRotate ${speed}s linear infinite`;
-    planet.title = `${name} â€” Click to manage`;
+    planet.title = `${name} — Click to manage`;
     planet.innerHTML = `<i class="${conf.icon}"></i>`;
     planet.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1941,7 +2010,7 @@ function renderDynamicOrbitSystem() {
 }
 
 /* ============================================================
-   INDEXEDDB MEDIA STORE â€” 3D Models (GLB) & Animations (MP4)
+   INDEXEDDB MEDIA STORE — 3D Models (GLB) & Animations (MP4)
    ============================================================ */
 const IDB_NAME = 'PortfolioMediaDB_v2';
 const IDB_STORE = 'models_animations';
@@ -1961,10 +2030,10 @@ function openMediaDB() {
 async function dbSaveItem(item) {
   try {
     const db = await openMediaDB();
-    return new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).add(item);
-      tx.oncomplete = () => resolve();
+      const req = tx.objectStore(IDB_STORE).put(item); // put = add or replace (e.g. same Tools & Skills slot)
+      tx.oncomplete = () => resolve(req.result);       // the saved item's id
       tx.onerror = () => reject(tx.error);
     });
   } catch(e) { console.warn('IDB Save error:', e); }
@@ -1980,6 +2049,23 @@ async function dbGetAllItems() {
       req.onerror = () => reject(req.error);
     });
   } catch(e) { console.warn('IDB Get error:', e); return []; }
+}
+
+async function dbGetItem(id) {
+  try {
+    const db = await openMediaDB();
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch(e) { console.warn('IDB Get item error:', e); return null; }
+}
+
+// Files in the media store that are NOT 3D/animation viewer items
+function isSideStoreItem(id) {
+  const s = String(id);
+  return s.startsWith('skill_media_') || s.startsWith('i3d_file_');
 }
 
 async function dbDeleteItem(id) {
@@ -2010,21 +2096,24 @@ const DEFAULT_SAMPLE_MODEL = {
 };
 
 
+// Saves the order of NOT-yet-published viewer uploads on this device.
+// Published items live in portfolio.json; Tools & Skills files are left untouched.
 async function dbSaveAllOrdered(items) {
   try {
+    const existing = await dbGetAllItems();
+    const keep = existing.filter(it => isSideStoreItem(it.id));
     const db = await openMediaDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
       const store = tx.objectStore(IDB_STORE);
       store.clear();
-      items.forEach((it, idx) => {
-        if (it.id === 'sample-default') return;
-        store.add({
-          name: it.name,
-          type: it.type,
-          blob: it.rawBlob || it.blob,
-          orderIndex: idx
-        });
+      keep.forEach(it => store.put(it));
+      let order = 0;
+      items.forEach(it => {
+        if (!it || it.id === 'sample-default' || !it.pending || !(it.rawBlob || it.blob)) return;
+        const rec = { name: it.name, type: it.type, blob: it.rawBlob || it.blob, orderIndex: order++, v2: true };
+        if (typeof it.id === 'number') rec.id = it.id; // keep the same id so publish clean-up finds it
+        store.put(rec);
       });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -2032,13 +2121,26 @@ async function dbSaveAllOrdered(items) {
   } catch(e) { console.warn('IDB Save Ordered error:', e); }
 }
 
+// Keep portfolioData._media in step with the on-screen order/deletions,
+// so a later reload of the list doesn't bring deleted items back.
+function syncPublishedMediaOrder() {
+  if (!portfolioData) return;
+  portfolioData._media = mediaList.filter(it => it && it.published).map(it => it.published);
+}
+
+async function afterMediaListChange(label) {
+  syncPublishedMediaOrder();
+  await dbSaveAllOrdered(mediaList);
+  autoPublishAfterUpload(label);
+}
+
 async function setAsFirstMedia() {
   if (!mediaList.length || mediaIndex === 0) return;
   const item = mediaList.splice(mediaIndex, 1)[0];
   mediaList.unshift(item);
-  await dbSaveAllOrdered(mediaList);
-  showToast(`â­ "${item.name}" No. 1 Display set ho gaya!`);
+  showToast(`⭐ "${item.name}" No. 1 Display set ho gaya!`);
   setMediaIndex(0);
+  await afterMediaListChange('Main #1 Display');
 }
 
 function openReorderModal() {
@@ -2102,7 +2204,7 @@ function renderReorderList() {
     if (item.type === 'video') { iconClass = 'fas fa-video'; typeBadge = 'MP4'; typeBadgeColor = '#06b6d4'; }
     else if (item.type === 'image') { iconClass = 'fas fa-image'; typeBadge = 'IMG'; typeBadgeColor = '#10b981'; }
 
-    const badgeText = idx === 0 ? 'â˜… 1' : `#${idx + 1}`;
+    const badgeText = idx === 0 ? '★ 1' : `#${idx + 1}`;
     const isFirst = idx === 0;
 
     row.innerHTML = `
@@ -2164,22 +2266,20 @@ async function moveMediaPosition(fromIdx, toIdx) {
   if (toIdx < 0 || toIdx >= mediaList.length) return;
   const item = mediaList.splice(fromIdx, 1)[0];
   mediaList.splice(toIdx, 0, item);
-  await dbSaveAllOrdered(mediaList);
   renderReorderList();
   renderMediaDots();
   setMediaIndex(toIdx);
-  autoPublishAfterUpload('Media Order');
+  await afterMediaListChange('Media Order');
 }
 
 async function moveMediaToTop(fromIdx) {
   if (fromIdx <= 0 || fromIdx >= mediaList.length) return;
   const item = mediaList.splice(fromIdx, 1)[0];
   mediaList.unshift(item);
-  await dbSaveAllOrdered(mediaList);
   renderReorderList();
   renderMediaDots();
   setMediaIndex(0);
-  autoPublishAfterUpload('Main #1 Display');
+  await afterMediaListChange('Main #1 Display');
 }
 
 window.moveMediaPosition = moveMediaPosition;
@@ -2189,24 +2289,19 @@ window.moveMediaToTop = moveMediaToTop;
 async function deleteMediaItem(idx) {
   if (idx < 0 || idx >= mediaList.length) return;
   const item = mediaList[idx];
-  if (!confirm(`"${item.name || 'Item'}" delete karna chahte hain?`)) return;
-  // Remove from IDB
-  if (item.id) {
-    try {
-      const db = await openDB();
-      const tx = db.transaction('media', 'readwrite');
-      tx.objectStore('media').delete(item.id);
-      await new Promise(r => { tx.oncomplete = r; });
-    } catch(e) { console.warn('IDB delete err:', e); }
+  if (item.id === 'sample-default') {
+    showToast('Yeh default sample model hai! Apna model upload karein.', 'error');
+    return;
   }
+  if (!confirm(`"${item.name || 'Item'}" delete karna chahte hain?`)) return;
+  if (item.pending && item.id != null) await dbDeleteItem(item.id);
   mediaList.splice(idx, 1);
   if (mediaList.length === 0) mediaList.push(DEFAULT_SAMPLE_MODEL);
-  await dbSaveAllOrdered(mediaList);
   renderReorderList();
   renderMediaDots();
   setMediaIndex(Math.max(0, idx - 1));
-  showToast(`ðŸ—‘ï¸ "${item.name || 'Item'}" delete ho gaya!`);
-  autoPublishAfterUpload('Media Deleted');
+  showToast(`🗑️ "${item.name || 'Item'}" delete ho gaya!`);
+  await afterMediaListChange('Media Deleted');
 }
 window.deleteMediaItem = deleteMediaItem;
 
@@ -2217,28 +2312,26 @@ async function replaceMediaItem(idx, inputEl) {
   const isModel = file.name.match(/\.(glb|gltf)$/i);
   const isVideo = file.name.match(/\.(mp4|webm)$/i);
   const isImage = file.name.match(/\.(jpg|jpeg|png|webp|gif)$/i);
-  if (!isModel && !isVideo && !isImage) { showToast('âŒ Unsupported format!', 'error'); return; }
+  if (!isModel && !isVideo && !isImage) { showToast('❌ Unsupported format!', 'error'); return; }
   const oldItem = mediaList[idx];
-  // Remove old from IDB
-  if (oldItem && oldItem.id) {
-    try {
-      const db = await openDB();
-      const tx = db.transaction('media', 'readwrite');
-      tx.objectStore('media').delete(oldItem.id);
-      await new Promise(r => { tx.oncomplete = r; });
-    } catch(e) {}
-  }
+  if (oldItem && oldItem.pending && oldItem.id != null) await dbDeleteItem(oldItem.id);
   const newItem = {
     name: file.name.replace(/\.[^.]+$/, ''),
     type: isModel ? 'glb' : (isVideo ? 'video' : 'image'),
     blob: file,
-    rawBlob: file
+    v2: true
   };
-  await dbSaveItem(newItem);
-  showToast(`â™»ï¸ "${newItem.name}" replace ho gaya!`);
-  await loadSavedMedia();
+  const newId = await dbSaveItem(newItem);
+  // Put the new file in the old one's place
+  mediaList[idx] = {
+    id: newId, name: newItem.name, type: newItem.type,
+    url: URL.createObjectURL(file), rawBlob: file, pending: true
+  };
+  showToast(`♻️ "${newItem.name}" replace ho gaya!`);
   renderReorderList();
-  autoPublishAfterUpload('Media Replaced');
+  renderMediaDots();
+  setMediaIndex(idx);
+  await afterMediaListChange('Media Replaced');
 }
 window.replaceMediaItem = replaceMediaItem;
 
@@ -2296,7 +2389,7 @@ async function handleUploadFiles(files) {
   const remaining = MEDIA_MAX - mediaList.length;
   const toProcess = Math.min(files.length, remaining);
   if (toProcess < files.length) {
-    showToast(`âš ï¸ Max ${MEDIA_MAX} models/animations allow hain!`, 'error');
+    showToast(`⚠️ Max ${MEDIA_MAX} models/animations allow hain!`, 'error');
   }
 
   let successCount = 0;
@@ -2311,7 +2404,7 @@ async function handleUploadFiles(files) {
       name: file.name.replace(/\.[^.]+$/, ''),
       type: isModel ? 'glb' : (isVideo ? 'video' : 'image'),
       blob: file,
-      rawBlob: file
+      v2: true // new-style pending upload (see loadSavedMedia)
     };
 
     await dbSaveItem(item);
@@ -2319,70 +2412,53 @@ async function handleUploadFiles(files) {
   }
 
   if (successCount > 0) {
-    showToast(`ðŸŽ‰ ${successCount} item(s) successfully save ho gaye!`);
+    showToast(`🎉 ${successCount} item(s) successfully save ho gaye!`);
     await loadSavedMedia();
     setMediaIndex(mediaList.length - 1);
     autoPublishAfterUpload('About 3D/Media');
   }
 }
 
+// The viewer shows: everything already live (portfolio.json) + new uploads
+// still waiting on THIS device (IndexedDB). Same list on phone and PC.
 async function loadSavedMedia() {
-  mediaList = [];
+  if (!portfolioData || !portfolioData._media) {
+    try { portfolioData = await fetchPortfolioOnce(); } catch(e) {}
+  }
 
-  // 1. Owner browser: load from IndexedDB
+  const next = [];
+  const liveNames = new Set();
+  ((portfolioData && portfolioData._media) || []).forEach(entry => {
+    if (!entry || !entry.url) return;
+    liveNames.add(entry.name);
+    next.push({ id: entry.name, name: entry.displayName || entry.name, type: entry.type, url: entry.url, published: entry });
+  });
+
   try {
     const fromDB = await dbGetAllItems();
-    if (fromDB && fromDB.length > 0) {
-      fromDB.forEach(item => {
-        // Exclude skill_media items which are meant for Tools & Skills section
-        if (item.id && String(item.id).startsWith('skill_media_')) return;
-        if (item.blob && typeof URL.createObjectURL === 'function') {
-          try {
-            mediaList.push({
-              id:      item.id,
-              name:    item.name,
-              type:    item.type,
-              url:     URL.createObjectURL(item.blob),
-              rawBlob: item.blob
-            });
-          } catch(err) {
-            console.warn('createObjectURL skipped invalid item:', err);
-          }
+    fromDB
+      .filter(item => !isSideStoreItem(item.id) && item.blob)
+      .sort((a, b) => (a.orderIndex ?? 1e9) - (b.orderIndex ?? 1e9) || (Number(a.id) || 0) - (Number(b.id) || 0))
+      .forEach(item => {
+        // Files saved by older versions of this site (PC) that are already live
+        if (!item.v2 && liveNames.has(mediaFileName({ ...item, rawBlob: item.blob }))) return;
+        try {
+          next.push({
+            id:      item.id,
+            name:    item.name,
+            type:    item.type,
+            url:     URL.createObjectURL(item.blob),
+            rawBlob: item.blob,
+            pending: true
+          });
+        } catch(err) {
+          console.warn('createObjectURL skipped invalid item:', err);
         }
       });
-    }
   } catch(e) { console.warn('IDB load error:', e); }
 
-  // 2. Visitor browser (or if IndexedDB is empty): load from published portfolio.json
-  if (!mediaList.length) {
-    if (!portfolioData || !portfolioData._media) {
-      try {
-        const res = await fetch('portfolio.json?nc=' + Date.now());
-        if (res.ok) portfolioData = await res.json();
-      } catch(e) {
-        try {
-          const res = await fetch(DATA_URL);
-          if (res.ok) portfolioData = await res.json();
-        } catch(err) {}
-      }
-    }
-
-    if (portfolioData && portfolioData._media && portfolioData._media.length > 0) {
-      portfolioData._media.forEach(item => {
-        mediaList.push({
-          id:   item.name,
-          name: item.displayName || item.name,
-          type: item.type,
-          url:  item.url
-        });
-      });
-    }
-  }
-
-  // 3. Fallback only if absolutely nothing exists
-  if (!mediaList.length) {
-    mediaList.push(DEFAULT_SAMPLE_MODEL);
-  }
+  if (!next.length) next.push(DEFAULT_SAMPLE_MODEL);
+  mediaList = next;
 
   showMediaUI();
   setMediaIndex(0);
@@ -2449,16 +2525,7 @@ function setMediaIndex(idx) {
 
 async function deleteCurrentMedia() {
   if (!mediaList.length) return;
-  const current = mediaList[mediaIndex];
-  if (current.id === 'sample-default') {
-    showToast('Yeh default sample model hai! Apna model upload karein.', 'error');
-    return;
-  }
-  if (!confirm(`Kya aap "${current.name}" ko delete karna chahte hain?`)) return;
-
-  await dbDeleteItem(current.id);
-  showToast(`ðŸ—‘ï¸ "${current.name}" delete ho gaya!`);
-  await loadSavedMedia();
+  await deleteMediaItem(mediaIndex);
 }
 
 function renderMediaDots() {
@@ -2609,7 +2676,7 @@ function initScifiPortal() {
     avatarInput.addEventListener('change', async function() {
       const file = this.files[0];
       if (!file) return;
-      showToast('â³ Photo process ho rahi hai...', 'info');
+      showToast('⏳ Photo process ho rahi hai...', 'info');
       try {
         const compressedDataUrl = await compressImage(file, 600, 0.85);
         const img = document.getElementById('scifiAvatarImg');
@@ -2625,10 +2692,10 @@ function initScifiPortal() {
           portfolioData.settings.scifiAvatar = compressedDataUrl;
         }
         if (typeof flipPortal === 'function') flipPortal(false);
-        showToast('ðŸ“¸ Profile Photo update ho gayi! Save ya Publish karein.');
+        showToast('📸 Profile Photo update ho gayi!');
       } catch (err) {
         console.error('Avatar upload error:', err);
-        showToast('âŒ Photo upload error: ' + err.message, 'error');
+        showToast('❌ Photo upload error: ' + err.message, 'error');
       }
       this.value = '';
     });
@@ -3094,7 +3161,7 @@ function saveAddonFromModal() {
   saveAddons(addons);
   renderAddons();
   closeAddonModal();
-  showToast('âœ… Blender Addon save ho gaya!');
+  showToast('✅ Blender Addon save ho gaya!');
   autoPublishAfterUpload('Blender Addons');
 }
 
@@ -3103,7 +3170,7 @@ function deleteAddon(addonId) {
   const addons = getAddons().filter(a => a.id !== addonId);
   saveAddons(addons);
   renderAddons();
-  showToast('ðŸ—‘ï¸ Addon delete ho gaya!');
+  showToast('🗑️ Addon delete ho gaya!');
   autoPublishAfterUpload('Addon Deleted');
 }
 
@@ -3115,7 +3182,7 @@ function handleAddonFileUpload(input) {
     const dataUrl = e.target.result;
     const inUrl = document.getElementById('addonInputUrl');
     if (inUrl) inUrl.value = dataUrl;
-    showToast(`ðŸ“¦ "${file.name}" ready for download!`);
+    showToast(`📦 "${file.name}" ready for download!`);
   };
   reader.readAsDataURL(file);
 }
@@ -3165,7 +3232,7 @@ if __name__ == "__main__":
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  showToast(`âš¡ "${title}.py" download ho gaya!`);
+  showToast(`⚡ "${title}.py" download ho gaya!`);
 }
 
 function initAddonsSystem() {
@@ -3291,7 +3358,7 @@ function saveScifiModal() {
   }
 
   closeScifiModal();
-  showToast('âœ… Sci-Fi Circle Text Update ho gaya! "Publish Live" daba kar live karein.');
+  showToast('✅ Sci-Fi Circle Text update ho gaya!');
 }
 
 window.openScifiModal  = openScifiModal;
@@ -3559,7 +3626,7 @@ function initSkillShowcase() {
       const ext = isGlb ? '.glb' : (isVideo ? '.mp4' : (file.name.match(/\.[^.]+$/)?.[0] || '.jpg'));
       const safeName = `skill_${toolIdx}_` + file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]/g, '_') + ext;
 
-      showToast(`â³ ${toolName} ka media process ho raha hai...`, 'info');
+      showToast(`⏳ ${toolName} ka media process ho raha hai...`, 'info');
 
       try {
         // Read as Blob & DataURL
@@ -3608,11 +3675,11 @@ function initSkillShowcase() {
 
         // Immediately update display screen
         selectSkillTool(toolIdx, true);
-        showToast(`âœ… ${toolName} ke liye ${mediaType.toUpperCase()} update ho gaya!`);
+        showToast(`✅ ${toolName} ke liye ${mediaType.toUpperCase()} update ho gaya!`);
         autoPublishAfterUpload(`${toolName} Showcase`);
       } catch(err) {
         console.error('Skill media upload error:', err);
-        showToast('âŒ Upload error: ' + err.message, 'error');
+        showToast('❌ Upload error: ' + err.message, 'error');
       }
 
       this.value = '';
@@ -3652,7 +3719,7 @@ function getProjects() {
     // If local cache contains old demo entries, missing src, expired blobs, or less than 15 items, purge it to show clean portfolioData
     if (saved.projects.some(p => p.type === 'youtube' || p.id === 'demo-3' || !p.src || String(p.src).startsWith('blob:')) || saved.projects.length < 15) {
       delete saved.projects;
-      saveData(saved);
+      saveData(saved, false);
     } else {
       return saved.projects;
     }
@@ -4165,7 +4232,7 @@ async function handleSlideFileSelect(event) {
   const previewBox = document.getElementById('pSlidePreviewBox');
   const previewCont = document.getElementById('pSlidePreviewContent');
 
-  showToast('â³ File process ho rahi hai...');
+  showToast('⏳ File process ho rahi hai...');
 
   try {
     if (type === 'image') {
@@ -4198,10 +4265,10 @@ async function handleSlideFileSelect(event) {
       };
       reader.readAsDataURL(file);
     }
-    showToast('âœ… File preview tayyar hai!');
+    showToast('✅ File preview tayyar hai!');
   } catch(err) {
     console.error('Slide file select error:', err);
-    showToast('âŒ File load karne mein masla hua: ' + err.message, 'error');
+    showToast('❌ File load karne mein masla hua: ' + err.message, 'error');
   }
 }
 
@@ -4243,7 +4310,7 @@ async function handleSaveProjectSlide(e) {
   }
 
   if (!finalSrc && !idVal) {
-    showToast('âš ï¸ Barahe karam image/video/GLB file choose karein ya link enter karein!', 'error');
+    showToast('⚠️ Barahe karam image/video/GLB file choose karein ya link enter karein!', 'error');
     return;
   }
 
@@ -4264,7 +4331,7 @@ async function handleSaveProjectSlide(e) {
         description: desc,
         tags: tagsArr.length ? tagsArr : allProjects[existingIdx].tags,
       };
-      showToast('âœ… Slide update ho gayi!');
+      showToast('✅ Slide update ho gayi!');
     }
   } else {
     // Creating new project slide
@@ -4281,7 +4348,7 @@ async function handleSaveProjectSlide(e) {
       date: new Date().toISOString().split('T')[0]
     };
     allProjects.unshift(newProj);
-    showToast('ðŸŽ‰ Nayi Slide kamyabi se add ho gayi!');
+    showToast('🎉 Nayi Slide kamyabi se add ho gayi!');
   }
 
   saveProjects(allProjects);
@@ -4302,7 +4369,7 @@ function deleteCurrentProjectSlide() {
 
   const allProjects = getProjects().filter(p => p.id !== cur.id);
   saveProjects(allProjects);
-  showToast('ðŸ—‘ï¸ Slide delete ho gayi!');
+  showToast('🗑️ Slide delete ho gayi!');
 
   switchProjectCategory(activeSlideCategory);
   autoPublishAfterUpload('Project Slide Deleted');
@@ -4346,7 +4413,7 @@ function applySiteScale(scale, save = true) {
   if (save) {
     try {
       localStorage.setItem('site_text_scale', currentSiteScale.toString());
-      showToast(`ðŸ” Website Scale: ${Math.round(currentSiteScale * 100)}%`);
+      showToast(`🔍 Website Scale: ${Math.round(currentSiteScale * 100)}%`);
     } catch (e) {}
   }
 }
@@ -4374,7 +4441,7 @@ function openDirectWhatsApp(phone, text = '') {
   const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
 
   if (isMobile) {
-    // Direct mobile app deep link â€” launches native WhatsApp application instantly!
+    // Direct mobile app deep link — launches native WhatsApp application instantly!
     const mobileUrl = encoded
       ? `https://api.whatsapp.com/send?phone=${clean}&text=${encoded}`
       : `https://api.whatsapp.com/send?phone=${clean}`;
@@ -4386,7 +4453,7 @@ function openDirectWhatsApp(phone, text = '') {
       : `https://web.whatsapp.com/send?phone=${clean}`;
     window.open(desktopUrl, '_blank', 'noopener,noreferrer');
   }
-  showToast('ðŸ“² WhatsApp khul raha hai...');
+  showToast('📲 WhatsApp khul raha hai...');
 }
 
 function handleWhatsAppLinkClick(event, phone) {
@@ -4443,12 +4510,12 @@ function openInquiriesModal() {
     listEl.innerHTML = inquiries.map((inq, idx) => `
       <div style="background:rgba(16,20,48,0.7); border:1px solid rgba(0,240,255,0.25); border-radius:12px; padding:1.2rem; margin-bottom:0.8rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; flex-wrap:wrap; gap:0.4rem;">
-          <strong style="color:#fff; font-size:0.95rem;">ðŸ‘¤ ${inq.name}</strong>
+          <strong style="color:#fff; font-size:0.95rem;">👤 ${inq.name}</strong>
           <span style="font-size:0.72rem; color:#00f0ff; background:rgba(0,240,255,0.1); border:1px solid rgba(0,240,255,0.3); border-radius:50px; padding:2px 8px;">${inq.service || 'General'}</span>
         </div>
         <div style="font-size:0.82rem; color:rgba(255,255,255,0.75); margin-bottom:0.5rem;">
           <a href="mailto:${inq.email}" style="color:#a855f7;"><i class="fas fa-envelope"></i> ${inq.email}</a>
-          <span style="margin:0 6px; color:rgba(255,255,255,0.3);">â€¢</span>
+          <span style="margin:0 6px; color:rgba(255,255,255,0.3);">•</span>
           <span style="color:var(--text-muted);"><i class="fas fa-clock"></i> ${inq.date || 'Recent'}</span>
         </div>
         <div style="font-size:0.85rem; line-height:1.5; color:#fff; background:rgba(0,0,0,0.3); padding:0.8rem; border-radius:8px; border-left:3px solid #00f0ff;">
@@ -4477,7 +4544,7 @@ function clearAllInquiries() {
   localStorage.removeItem('portfolio_client_inquiries');
   updateInquiryBadge();
   openInquiriesModal();
-  showToast('ðŸ—‘ï¸ Inquiries clear ho gayin!');
+  showToast('🗑️ Inquiries clear ho gayin!');
 }
 
 function replyViaWhatsAppDirect(name, clientMsg) {
@@ -4681,7 +4748,7 @@ function saveI3dModelsState() {
       blob2: m.blob2 || '#4338ca',
       blob3: m.blob3 || '#00f0ff',
       icon: m.icon || '🧊',
-      src: m.fileKey ? '' : m.src,
+      src: m.fileKey ? '' : (m.liveSrc || m.src),
       fileKey: m.fileKey || '',
       desc: m.desc || '',
       locked: m.locked || false,
@@ -4907,7 +4974,7 @@ function renderI3dHotspots(model) {
         <strong>${h.title}</strong>
         <span>${h.desc}</span>
         ${h.specs ? `<span class="hotspot-specs">${h.specs}</span>` : ''}
-        ${!isLocked ? `<button class="hotspot-del-btn" title="Delete hotspot" onclick="deleteI3dHotspot(${idx});event.stopPropagation();">âœ•</button>` : ''}
+        ${!isLocked ? `<button class="hotspot-del-btn" title="Delete hotspot" onclick="deleteI3dHotspot(${idx});event.stopPropagation();">✕</button>` : ''}
       </div>
     `;
 
@@ -4951,7 +5018,7 @@ function renderI3dHotspots(model) {
             h.top = btn.style.top;
             h.left = btn.style.left;
             saveI3dModelsState();
-            showToast('ðŸ“Œ Hotspot repositioned!');
+            showToast('📌 Hotspot repositioned!');
           }
         };
         document.addEventListener('mousemove', onMove);
@@ -4970,7 +5037,7 @@ function deleteI3dHotspot(idx) {
   model.hotspots.splice(idx, 1);
   saveI3dModelsState();
   renderI3dHotspots(model);
-  showToast('ðŸ—‘ï¸ Hotspot deleted!');
+  showToast('🗑️ Hotspot deleted!');
 }
 
 
@@ -4980,14 +5047,14 @@ function promptAddHotspot() {
 
   // Lock check: visitors cannot add hotspots to owner sample models
   if (model.locked) {
-    showToast('ðŸ”’ Sample models are read-only. Upload your own GLB to add hotspots!', 'error');
+    showToast('🔒 Sample models are read-only. Upload your own GLB to add hotspots!', 'error');
     return;
   }
 
   const title = prompt('Hotspot Title (e.g. Structural Column, Glass Facade):');
   if (!title) return;
   const desc = prompt('Hotspot Description (e.g. Reinforced steel framing):') || '';
-  const specs = prompt('Specs or Dimensions (e.g. 450mm x 450mm Â· ASTM A36):') || '';
+  const specs = prompt('Specs or Dimensions (e.g. 450mm x 450mm · ASTM A36):') || '';
 
   model.hotspots = model.hotspots || [];
   model.hotspots.push({
@@ -5000,7 +5067,7 @@ function promptAddHotspot() {
 
   saveI3dModelsState();
   renderI3dHotspots(model);
-  showToast(`âœ… Hotspot "${title}" added! Drag it to reposition.`);
+  showToast(`✅ Hotspot "${title}" added! Drag it to reposition.`);
 }
 
 // 4. Modal Management: Add 3D Model
@@ -5028,17 +5095,17 @@ async function handleSaveNew3dModel(event) {
   const desc = document.getElementById('i3dNewDesc').value.trim();
 
   if (!title) {
-    showToast('âŒ Model name is required!', 'error');
+    showToast('❌ Model name is required!', 'error');
     return;
   }
 
   const file = fileInput?.files?.[0];
   if (!file) {
-    showToast('âŒ Please select a .glb or .gltf file!', 'error');
+    showToast('❌ Please select a .glb or .gltf file!', 'error');
     return;
   }
 
-  showToast(`â³ Saving & processing "${title}"...`, 'info');
+  showToast(`⏳ Saving & processing "${title}"...`, 'info');
 
   try {
     const fileKey = 'i3d_file_' + Date.now();
@@ -5086,20 +5153,22 @@ async function handleSaveNew3dModel(event) {
     switchI3dModelById(newModel.id);
 
     closeAdd3dModelModal();
-    showToast(`âœ… "${title}" added to 3D Showcase! You can now explore it.`);
+    showToast(`✅ "${title}" added to 3D Showcase! You can now explore it.`);
+    // Owner in Edit Mode: send it live too
+    if (document.body.classList.contains('edit-mode')) autoPublishAfterUpload('3D Storehouse Model');
 
     // Reset Form
     event.target.reset();
   } catch(err) {
     console.error('Error adding 3D model:', err);
-    showToast('âŒ Error: ' + err.message, 'error');
+    showToast('❌ Error: ' + err.message, 'error');
   }
 }
 
 // 5. Delete Model
 function deleteCurrent3dModel() {
   if (i3dModelsList.length <= 1) {
-    showToast('âš ï¸ At least one 3D model must remain in the showcase.', 'error');
+    showToast('⚠️ At least one 3D model must remain in the showcase.', 'error');
     return;
   }
 
@@ -5108,7 +5177,7 @@ function deleteCurrent3dModel() {
 
   // Lock check: visitors cannot delete owner sample models
   if (current?.locked) {
-    showToast('ðŸ”’ Owner sample models cannot be deleted. Upload your own GLB to manage it!', 'error');
+    showToast('🔒 Owner sample models cannot be deleted. Upload your own GLB to manage it!', 'error');
     return;
   }
 
@@ -5124,7 +5193,8 @@ function deleteCurrent3dModel() {
     renderStorehouseDock();
     renderI3dModelDropdown();
     switchI3dModelById(i3dModelsList[0].id);
-    showToast(`ðŸ—‘ï¸ "${name}" deleted from showcase.`);
+    showToast(`🗑️ "${name}" deleted from showcase.`);
+    if (document.body.classList.contains('edit-mode')) autoPublishAfterUpload('3D Storehouse Model Deleted');
   }
 }
 
@@ -5169,7 +5239,7 @@ function setI3dMode(mode) {
     tag.innerHTML = `<span class="hud-dot"></span> MODE: ${modeNames[mode] || mode.toUpperCase()}`;
   }
 
-  showToast(`ðŸ‘ï¸ Mode: ${modeNames[mode] || mode}`, 'info');
+  showToast(`👁️ Mode: ${modeNames[mode] || mode}`, 'info');
 }
 
 // 7. Lighting & Studio Controls
@@ -5204,7 +5274,7 @@ function setI3dLighting(preset) {
   if (expVal) expVal.textContent = viewer.exposure.toFixed(2);
   if (expInput) expInput.value = viewer.exposure;
 
-  showToast(`ðŸ’¡ Lighting: ${preset.toUpperCase()}`, 'info');
+  showToast(`💡 Lighting: ${preset.toUpperCase()}`, 'info');
 }
 
 function adjustI3dExposure(val) {
@@ -5243,7 +5313,7 @@ function setI3dCameraPreset(preset) {
   viewer.cameraOrbit = orbits[preset] || '45deg 75deg 105%';
   viewer.fieldOfView = 'auto';
 
-  showToast(`ðŸŽ¥ Camera: ${preset.toUpperCase()}`, 'info');
+  showToast(`🎥 Camera: ${preset.toUpperCase()}`, 'info');
 }
 
 function toggleI3dRotate() {
@@ -5259,19 +5329,19 @@ function toggleI3dRotate() {
   }
 
   if (btn) {
-    btn.innerHTML = `<i class="fas fa-rotate"></i> <span>360Â° Auto-Rotate: ${i3dRotateActive ? 'ON' : 'OFF'}</span>`;
+    btn.innerHTML = `<i class="fas fa-rotate"></i> <span>360° Auto-Rotate: ${i3dRotateActive ? 'ON' : 'OFF'}</span>`;
   }
 
-  showToast(i3dRotateActive ? 'ðŸ”„ 360Â° Auto-Rotate ON' : 'â¸ï¸ Auto-Rotate Paused', 'info');
+  showToast(i3dRotateActive ? '🔄 360° Auto-Rotate ON' : '⏸️ Auto-Rotate Paused', 'info');
 }
 
 function toggleI3dCinematicTour() {
   if (i3dCinematicTimer) {
     stopI3dCinematicTour();
-    showToast('â¸ï¸ Cinematic Tour Paused');
+    showToast('⏸️ Cinematic Tour Paused');
   } else {
     startI3dCinematicTour();
-    showToast('ðŸŽ¬ Cinematic Auto-Tour Started!');
+    showToast('🎬 Cinematic Auto-Tour Started!');
   }
 }
 
@@ -5326,7 +5396,7 @@ function saveOriginalModelMaterials() {
 function applyI3dMaterialTint(hexColor, metallic = 0.8, roughness = 0.25, name = 'Custom') {
   const viewer = document.getElementById('i3dModelViewer');
   if (!viewer?.model?.materials?.length) {
-    showToast('â„¹ï¸ Model materials initializing, please wait a moment...', 'info');
+    showToast('ℹ️ Model materials initializing, please wait a moment...', 'info');
     return;
   }
 
@@ -5345,7 +5415,7 @@ function applyI3dMaterialTint(hexColor, metallic = 0.8, roughness = 0.25, name =
   document.querySelectorAll('#i3dPanelMaterials .i3d-swatch').forEach(b => b.classList.remove('active'));
   if (event?.currentTarget) event.currentTarget.classList.add('active');
 
-  showToast(`ðŸŽ¨ Material Applied: ${name}!`);
+  showToast(`🎨 Material Applied: ${name}!`);
 }
 
 function resetI3dMaterials() {
@@ -5361,7 +5431,7 @@ function resetI3dMaterials() {
   });
 
   document.querySelectorAll('#i3dPanelMaterials .i3d-swatch').forEach(b => b.classList.remove('active'));
-  showToast('ðŸ”„ Original PBR Textures Restored!');
+  showToast('🔄 Original PBR Textures Restored!');
 }
 
 function hexToRgbaArray(hex) {
@@ -5389,7 +5459,7 @@ async function captureI3dScreenshot() {
   const viewer = document.getElementById('i3dModelViewer');
   if (!viewer) return;
 
-  showToast('ðŸ“¸ Capturing HD 3D Render...', 'info');
+  showToast('📸 Capturing HD 3D Render...', 'info');
 
   try {
     const blob = await viewer.toBlob({ idealAspect: true });
@@ -5402,10 +5472,10 @@ async function captureI3dScreenshot() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast('âœ… Screenshot downloaded successfully!');
+    showToast('✅ Screenshot downloaded successfully!');
   } catch (err) {
     console.error('Screenshot error:', err);
-    showToast('âŒ Snapshot failed: ' + err.message, 'error');
+    showToast('❌ Snapshot failed: ' + err.message, 'error');
   }
 }
 
@@ -5415,7 +5485,7 @@ function resetI3dCamera() {
   stopI3dCinematicTour();
   viewer.cameraOrbit = '45deg 75deg 105%';
   viewer.fieldOfView = 'auto';
-  showToast('ðŸ”„ Camera reset to center');
+  showToast('🔄 Camera reset to center');
 }
 
 // 11. Tab Switcher
@@ -5441,7 +5511,7 @@ function toggleI3dEffect(effectName) {
     if (btnLabels) {
       btnLabels.innerHTML = `<i class="fas fa-tag"></i> <span>Hotspots: ${isOff ? 'OFF' : 'ON'}</span>`;
     }
-    showToast(isOff ? 'ðŸ·ï¸ Hotspots Hidden' : 'ðŸ·ï¸ Hotspots Visible', 'info');
+    showToast(isOff ? '🏷️ Hotspots Hidden' : '🏷️ Hotspots Visible', 'info');
   }
 }
 
@@ -5557,13 +5627,13 @@ async function downloadPublicModelAsVideo() {
   const viewer = document.getElementById('i3dModelViewer');
   if (!viewer) return;
   if (!publicUserModelUrl && !viewer.src) {
-    showToast('âš ï¸ Please upload a model first!', 'error');
+    showToast('⚠️ Please upload a model first!', 'error');
     return;
   }
 
   const dlBtn = document.getElementById('i3dPublicDlBtn');
-  if (dlBtn) { dlBtn.textContent = 'â³ Recording...'; dlBtn.disabled = true; }
-  showToast('ðŸŽ¬ Recording 6-second video â€” please wait...', 'info');
+  if (dlBtn) { dlBtn.textContent = '⏳ Recording...'; dlBtn.disabled = true; }
+  showToast('🎬 Recording 6-second video — please wait...', 'info');
 
   const canvas = document.createElement('canvas');
   canvas.width = 1280;
@@ -5584,7 +5654,7 @@ async function downloadPublicModelAsVideo() {
     a.download = '3d_model_showcase.webm';
     a.click();
     if (dlBtn) { dlBtn.innerHTML = '<i class="fas fa-download"></i> Download as Video'; dlBtn.disabled = false; }
-    showToast('âœ… Video downloaded! (Open in browser or rename to .mp4 if needed)');
+    showToast('✅ Video downloaded! (Open in browser or rename to .mp4 if needed)');
   };
 
   recorder.start(100);

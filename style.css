@@ -4942,3 +4942,15 @@ html {
 
 
 
+
+/* ============================================================
+   MOBILE WIDTH FIX — nothing may be wider than the phone screen
+   (the 3D Storehouse cards were pushing the page to ~495px,
+   so phones could scroll sideways and the menu button sat off-screen)
+   ============================================================ */
+html{overflow-x:clip}
+@media (max-width: 992px){
+  .storehouse-layout{grid-template-columns:minmax(0,1fr)}
+  .storehouse-stage-card,.storehouse-list-card{min-width:0}
+  .storehouse-table-wrap{overflow-x:auto}
+}

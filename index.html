@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <script>
@@ -11,7 +11,7 @@ window.addEventListener('error', function(e) {
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
   <meta http-equiv="Pragma" content="no-cache"/>
   <meta http-equiv="Expires" content="0"/>
-  <meta name="description" content="Professional Architecture & 3D Visualization Portfolio � Photorealistic Renderings, Animations, Interior Design"/>
+  <meta name="description" content="Professional Architecture & 3D Visualization Portfolio — Photorealistic Renderings, Animations, Interior Design"/>
   <meta property="og:title" content="Architecture & 3D Visualization Portfolio"/>
   <meta property="og:type" content="website"/>
   <title>Architecture & 3D Visualization</title>
@@ -19,7 +19,7 @@ window.addEventListener('error', function(e) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
-  <link rel="stylesheet" href="style.css?v=32.8"/>
+  <link rel="stylesheet" href="style.css?v=33.2"/>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
 </head>
 <body>
@@ -31,7 +31,7 @@ window.addEventListener('error', function(e) {
     <div class="edit-tools">
       <button class="etool etool-save" id="btnSave" onclick="saveAll()"><i class="fas fa-floppy-disk"></i> Save</button>
       <button class="etool etool-publish" id="btnPublish" onclick="publishToGitHub()"><i class="fas fa-cloud-upload-alt"></i> Publish Live</button>
-      <button class="etool etool-token" id="btnToken" onclick="openGhTokenModal()" title="GitHub Token Setup"><i class="fab fa-github"></i></button>
+      <button class="etool etool-token" id="btnToken" onclick="openGhTokenModal()" title="Phone/PC se seedha publish — GitHub connect"><i class="fab fa-github"></i> Connect</button>
       <button class="etool etool-inquiries" id="btnInquiries" onclick="openInquiriesModal()" title="View Client Messages"><i class="fas fa-inbox"></i> Inquiries (<span id="inquiryCount">0</span>)</button>
       <button class="etool etool-softwares" id="btnManageSoftwares" onclick="openSoftwareModal()"><i class="fas fa-tags"></i> Software Tags</button>
       <div class="etool-fontsize-group" id="etoolFontSizeGroup" title="Kisi bhi text par click karein phir yahan se size chota ya bara karein">
@@ -182,7 +182,7 @@ window.addEventListener('error', function(e) {
       <span class="line gradient-text editable" data-key="heroLine2" id="hero-tagline">3D Visualization</span>
       <span class="line editable" data-key="heroLine3">& Design</span>
     </h1>
-    <p class="hero-desc editable" data-key="heroDesc" id="hero-desc">Transforming ideas into stunning 3D realities � from architectural masterpieces to mesmerizing animations and product designs.</p>
+    <p class="hero-desc editable" data-key="heroDesc" id="hero-desc">Transforming ideas into stunning 3D realities — from architectural masterpieces to mesmerizing animations and product designs.</p>
     <div class="hero-btns">
       <a href="#work" class="btn-primary"><span>View My Work</span><i class="fas fa-arrow-right"></i></a>
       <a href="#contact" class="btn-secondary"><span>Get In Touch</span></a>
@@ -322,7 +322,7 @@ window.addEventListener('error', function(e) {
             <div class="glb-placeholder" id="glbPlaceholder" style="display:none;">
               <i class="fas fa-cube"></i>
               <span>3D Models & Animations Upload Karein</span>
-              <p class="glb-hint">GLB / GLTF 3D Models aur MP4 / WebM Animations<br>Auto-rotate, 360� orbit aur auto-play hoga!</p>
+              <p class="glb-hint">GLB / GLTF 3D Models aur MP4 / WebM Animations<br>Auto-rotate, 360° orbit aur auto-play hoga!</p>
               <label class="glb-upload-btn" id="glbUploadLabel">
                 <i class="fas fa-upload"></i> Upload 3D Models / Animations
                 <input type="file" id="glbFileInput" accept=".glb,.gltf,.mp4,.webm,.jpg,.jpeg,.png,.webp" multiple style="display:none"/>
@@ -430,7 +430,7 @@ window.addEventListener('error', function(e) {
 
     <!-- FILTER BAR & ACTION CONTROLS -->
     <div class="filter-controls-wrap" data-aos="fade-up">
-      <!-- FILTER TABS � dynamic from portfolio.json -->
+      <!-- FILTER TABS — dynamic from portfolio.json -->
       <div class="filter-tabs" id="filter-bar">
         <button class="filter-btn active" data-cat="all">All Work</button>
         <button class="filter-btn" data-cat="architecture">Architecture</button>
@@ -905,7 +905,7 @@ window.addEventListener('error', function(e) {
         </div>
         <div class="contact-item">
           <div class="contact-icon"><i class="fas fa-clock"></i></div>
-          <div><strong>Availability</strong><span class="editable" data-key="cAvail">Mon�Sat, 9am � 7pm PKT</span></div>
+          <div><strong>Availability</strong><span class="editable" data-key="cAvail">Mon–Sat, 9am – 7pm PKT</span></div>
         </div>
         <div class="contact-socials">
           <a href="https://wa.me/923392332272" onclick="handleWhatsAppLinkClick(event, '923392332272')" target="_blank" rel="noopener noreferrer" class="csocial social-link" data-platform="whatsapp" title="Chat on WhatsApp"><i class="fab fa-whatsapp"></i></a>
@@ -956,7 +956,7 @@ window.addEventListener('error', function(e) {
       <span class="logo-text" id="footer-name">YOUR NAME</span>
       <span class="logo-bracket">]</span>
     </div>
-    <p>� <span id="footer-year"></span> � All Rights Reserved. Hosted on <a href="https://pages.github.com" target="_blank" style="color:var(--accent2)">GitHub Pages</a></p>
+    <p>© <span id="footer-year"></span> · All Rights Reserved. Hosted on <a href="https://pages.github.com" target="_blank" style="color:var(--accent2)">GitHub Pages</a></p>
     <div class="footer-links">
       <a href="#home">Home</a>
       <a href="#work">Portfolio</a>
@@ -1149,38 +1149,7 @@ window.addEventListener('error', function(e) {
 
 
 <!-- PUBLISH INSTRUCTIONS MODAL -->
-<div class="modal-overlay" id="ghTokenModal" style="display:none" onclick="if(event.target===this)closeGhTokenModal()">
-  <div class="modal-box" style="max-width:460px">
-    <div class="modal-header">
-      <h3 style="display:flex;align-items:center;gap:.5rem"><i class="fas fa-upload"></i> Publish Website</h3>
-      <button class="modal-close" onclick="closeGhTokenModal()"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="modal-body" style="padding:1.5rem">
-      <div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:12px;padding:1rem;margin-bottom:1.2rem">
-        <p style="color:#fca5a5;font-weight:700;margin:0 0 .4rem"><i class="fas fa-circle-exclamation"></i> Publish Server Band Hai</p>
-        <p style="color:#ccc;margin:0;font-size:.88rem">Publish karne ke liye pehle yeh step karein:</p>
-      </div>
-      <div style="text-align:center;margin-bottom:1.2rem">
-        <div style="background:#0d0d0d;border:2px dashed rgba(99,102,241,.5);border-radius:12px;padding:1.2rem">
-          <div style="font-size:2.5rem;margin-bottom:.5rem">??</div>
-          <div style="font-family:monospace;font-size:1.05rem;color:#a5b4fc;font-weight:700">Publish Website.bat</div>
-          <div style="color:#888;font-size:.82rem;margin-top:.4rem">Desktop par yeh file hai</div>
-        </div>
-      </div>
-      <div style="color:#d1d5db;font-size:.88rem;line-height:1.8">
-        <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem"><span style="background:rgba(99,102,241,.3);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">1</span> Desktop par <strong style="color:#fff">Publish Website.bat</strong> double-click karein</div>
-        <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem"><span style="background:rgba(99,102,241,.3);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">2</span> Kali window khulegi � woh <strong style="color:#fff">khuli rehne dein</strong></div>
-        <div style="display:flex;align-items:center;gap:.6rem"><span style="background:rgba(99,102,241,.3);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">3</span> Phir yahan <strong style="color:#a5b4fc">Publish Live</strong> button dobara dabayein ?</div>
-      </div>
-    </div>
-    <div class="modal-footer" style="display:flex;justify-content:flex-end;padding:1rem 1.5rem">
-      <button class="btn-primary" onclick="closeGhTokenModal()"><i class="fas fa-check"></i> Samajh Gaya!</button>
-    </div>
-  </div>
-</div>
-
-
-
+<!-- Phone/PC publish setup window is built by cloud-sync.js -->
 
 <!-- SCI-FI CIRCLE TEXT EDIT MODAL -->
 <div class="modal-overlay" id="scifiTextModal" style="display:none;" onclick="if(event.target===this)closeScifiModal()">
@@ -1279,10 +1248,10 @@ window.addEventListener('error', function(e) {
         <div class="form-group" style="flex:1;">
           <label>Media Type *</label>
           <select id="pSlideType" class="form-input" onchange="onSlideMediaTypeChange(this.value)">
-            <option value="image">??? Picture / Render (JPG/PNG)</option>
-            <option value="video">?? MP4 Video</option>
-            <option value="glb">?? 3D Model (GLB)</option>
-            <option value="youtube">?? YouTube Embed</option>
+            <option value="image">🖼️ Picture / Render (JPG/PNG)</option>
+            <option value="video">🎬 MP4 Video</option>
+            <option value="glb">🧊 3D Model (GLB)</option>
+            <option value="youtube">▶️ YouTube Embed</option>
           </select>
         </div>
       </div>
@@ -1402,7 +1371,8 @@ window.addEventListener('error', function(e) {
   <button type="button" class="btn-fs-reset" onclick="resetActiveFontSize()" title="Reset size"><i class="fas fa-rotate-left"></i></button>
 </div>
 
-<script src="script.js?v=32.8"></script>
+<script src="cloud-sync.js?v=33.2"></script>
+<script src="script.js?v=33.2"></script>
 </body>
 </html>
 

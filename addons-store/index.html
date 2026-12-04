@@ -227,7 +227,7 @@ body{background:var(--bg);color:var(--text);font-family:'Poppins',sans-serif;min
 .btn-login:hover{opacity:.9}
 .login-err{color:var(--red);font-size:.8rem;margin-top:.5rem;display:none}
 
-.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);background:var(--card2);border:1px solid var(--accent);color:var(--text);padding:.7rem 1.5rem;border-radius:50px;font-size:.85rem;font-weight:600;z-index:9999;transition:transform .3s;pointer-events:none;white-space:nowrap}
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(150%);background:var(--card2);border:1px solid var(--accent);color:var(--text);padding:.7rem 1.5rem;border-radius:24px;font-size:.85rem;font-weight:600;z-index:32000;transition:transform .3s;pointer-events:none;width:max-content;max-width:calc(100vw - 2rem);text-align:center}
 .toast.show{transform:translateX(-50%) translateY(0)}
 
 footer{background:var(--bg2);border-top:1px solid var(--border);padding:2rem;text-align:center}
@@ -328,15 +328,15 @@ footer a{color:var(--accent2);text-decoration:none}
   <h1>🎁 Free <span>Shop</span></h1>
   <p>Production-ready Blender Addons & 3D Interactive GLB Models — <strong>100% Free Instant Downloads</strong> for architects, 3D designers, and CGI creators.</p>
   <div class="hero-stats">
-    <div class="stat"><div class="stat-num" id="stat-addons">14</div><div class="stat-label">Addons</div></div>
-    <div class="stat"><div class="stat-num" id="stat-models">6</div><div class="stat-label">3D Models</div></div>
+    <div class="stat"><div class="stat-num" id="stat-addons">–</div><div class="stat-label">Addons</div></div>
+    <div class="stat"><div class="stat-num" id="stat-models">–</div><div class="stat-label">3D Models</div></div>
     <div class="stat"><div class="stat-num">4.9★</div><div class="stat-label">Avg Rating</div></div>
     <div class="stat"><div class="stat-num">3.5k+</div><div class="stat-label">Downloads</div></div>
   </div>
 </section>
 
 <!-- CINEMA SPOTLIGHT THEATER (BIG SCREEN ADDON VIDEO SHOWCASE) -->
-<section class="cinema-theater-section" id="cinemaTheater">
+<section class="cinema-theater-section" id="cinemaTheater" style="display:none">
   <div class="cinema-theater-container">
     <!-- Big Screen Video Stage -->
     <div class="theater-screen-frame">
@@ -349,8 +349,7 @@ footer a{color:var(--accent2);text-decoration:none}
       </div>
 
       <div class="theater-video-wrap">
-        <video id="theaterVideo" autoplay muted loop playsinline controls poster="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200">
-          <source src="../media/all_in_one_try.mp4" type="video/mp4" id="theaterVideoSrc">
+        <video id="theaterVideo" autoplay muted loop playsinline controls preload="none" poster="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200">
           Your browser does not support HTML5 video.
         </video>
       </div>
@@ -413,10 +412,10 @@ footer a{color:var(--accent2);text-decoration:none}
 <div class="section-tabs-container">
   <div class="section-tabs">
     <button class="tab-switch-btn active" id="tabAddonsBtn" onclick="switchMainTab('addons')">
-      <i class="fas fa-puzzle-piece"></i> Blender Addons <span class="tab-count-tag" id="addonsCountTag">14</span>
+      <i class="fas fa-puzzle-piece"></i> Blender Addons <span class="tab-count-tag" id="addonsCountTag">–</span>
     </button>
     <button class="tab-switch-btn models-btn" id="tabModelsBtn" onclick="switchMainTab('models')">
-      <i class="fas fa-cube"></i> 3D Models (GLB) <span class="tab-count-tag" id="modelsCountTag">6</span>
+      <i class="fas fa-cube"></i> 3D Models (GLB) <span class="tab-count-tag" id="modelsCountTag">–</span>
     </button>
   </div>
 </div>
@@ -687,6 +686,8 @@ footer a{color:var(--accent2);text-decoration:none}
   <p>© 2026 Design Corner · <a href="mailto:designcorner488@gmail.com">designcorner488@gmail.com</a> · <a href="https://designcorner488.github.io">Main Portfolio</a></p>
 </footer>
 
+<!-- Publish from phone/PC + fast live data (shared with the main site) -->
+<script src="../cloud-sync.js?v=33.2"></script>
 <script>
 // ══════════════════════════════════════════════════════════════
 //  DATA STATE
@@ -701,18 +702,33 @@ let currentMethod = 'jazz';
 
 // Load store data
 async function loadStoreData() {
-  const cached = localStorage.getItem('dc_store_data_v3');
-  if (cached) {
-    try { storeData = JSON.parse(cached); } catch(e) { storeData = null; }
+  // Always the LIVE list first, so phone, laptop and every visitor see the same shop.
+  // (Before, an old copy saved in each browser was shown instead.)
+  try {
+    if (window.CloudSync) {
+      storeData = await CloudSync.fetchLiveJson('addons-store/store-data.json', 'store-data.json');
+    } else {
+      const res = await fetch('store-data.json?v=' + Date.now(), { cache: 'no-store' });
+      storeData = res.ok ? await res.json() : null;
+    }
+    if (storeData) { try { localStorage.setItem('dc_store_data_v3', JSON.stringify(storeData)); } catch(e) {} }
+  } catch(e) {
+    storeData = null;
   }
   if (!storeData) {
-    try {
-      const res = await fetch('store-data.json?v=' + Date.now());
-      if (res.ok) storeData = await res.json();
-    } catch(e) {}
+    // Offline: last copy seen on this device
+    try { storeData = JSON.parse(localStorage.getItem('dc_store_data_v3') || 'null'); } catch(e) { storeData = null; }
   }
   if (!storeData || !storeData.addons) {
     storeData = getFallbackData();
+  }
+  storeData.owner = storeData.owner || getFallbackData().owner;
+  storeData.models = storeData.models || [];
+  // No add-ons right now: open the 3D Models tab first
+  if (!storeData.addons.length && storeData.models.length) {
+    currentTab = 'models';
+    document.getElementById('tabAddonsBtn').classList.remove('active');
+    document.getElementById('tabModelsBtn').classList.add('active');
   }
   updateStatsAndCounts();
   buildSubFilterPills();
@@ -744,7 +760,14 @@ let currentTheaterAddon = null;
 
 function initCinemaTheater() {
   const addons = storeData.addons || [];
-  if (!addons.length) return;
+  const theater = document.getElementById('cinemaTheater');
+  if (!addons.length) {
+    if (theater) theater.style.display = 'none';
+    const v = document.getElementById('theaterVideo');
+    if (v) { v.pause(); v.removeAttribute('src'); }
+    return;
+  }
+  if (theater) theater.style.display = '';
 
   const strip = document.getElementById('theaterPlaylistStrip');
   if (strip) {
@@ -926,7 +949,10 @@ function renderStoreGrid() {
       );
     }
     if (!list.length) {
-      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:4rem 1rem;color:var(--text3)"><i class="fas fa-box-open" style="font-size:2.5rem;margin-bottom:1rem;display:block"></i>Koi addon nahi mila.</div>';
+      const none = !(storeData.addons || []).length;
+      grid.innerHTML = none
+        ? '<div style="grid-column:1/-1;text-align:center;padding:4rem 1rem;color:var(--text2)"><i class="fas fa-puzzle-piece" style="font-size:2.5rem;margin-bottom:1rem;display:block;color:var(--accent)"></i><strong style="color:var(--text);font-size:1.05rem">New Blender add-ons coming soon</strong><br>Meanwhile, explore the free 3D models.<br><button class="filter-btn active" style="margin-top:1rem" onclick="switchMainTab(\'models\')">View 3D Models</button></div>'
+        : '<div style="grid-column:1/-1;text-align:center;padding:4rem 1rem;color:var(--text3)"><i class="fas fa-box-open" style="font-size:2.5rem;margin-bottom:1rem;display:block"></i>Koi addon nahi mila.</div>';
       return;
     }
     grid.innerHTML = list.map((a, i) => addonCardHTML(a, i)).join('');
@@ -1479,8 +1505,40 @@ function saveOwnerSettings() {
   showToast('✅ Settings save ho gayi!');
 }
 
+// Every admin change (add / edit / delete / settings) goes live automatically
+let _storePublishTimer = null;
+let _storePublishing = false;
+let _storePublishAgain = false;
 function saveStorage() {
-  localStorage.setItem('dc_store_data_v3', JSON.stringify(storeData));
+  try { localStorage.setItem('dc_store_data_v3', JSON.stringify(storeData)); } catch(e) {}
+  clearTimeout(_storePublishTimer);
+  _storePublishTimer = setTimeout(publishStoreData, 1200);
+}
+
+async function publishStoreData() {
+  if (!window.CloudSync) { showToast('⚠️ Publish file load nahi hui — page refresh karein'); return; }
+  if (!CloudSync.hasToken()) {
+    CloudSync.openSetup('Free Shop ki tabdeeli live karne ke liye is device ko ek dafa GitHub se connect karein, phir dobara save karein.');
+    return;
+  }
+  if (_storePublishing) { _storePublishAgain = true; return; }
+  _storePublishing = true;
+  try {
+    showToast('☁️ Free Shop live ho raha hai...');
+    const r = await CloudSync.publishFiles([{ path: 'addons-store/store-data.json', data: storeData }], 'Free Shop update from admin panel');
+    if (r.files && r.files[0] && r.files[0].data) {
+      storeData = r.files[0].data;
+      try { localStorage.setItem('dc_store_data_v3', JSON.stringify(storeData)); } catch(e) {}
+    }
+    showToast('🚀 Free Shop live ho gaya — sab ko nazar aa raha hai!');
+  } catch(e) {
+    const msg = CloudSync.friendlyError(e);
+    showToast('❌ ' + msg);
+    if (e.status === 401 || e.status === 403 || e.status === 404) CloudSync.openSetup(msg);
+  } finally {
+    _storePublishing = false;
+    if (_storePublishAgain) { _storePublishAgain = false; publishStoreData(); }
+  }
 }
 
 function exportJSON() {
